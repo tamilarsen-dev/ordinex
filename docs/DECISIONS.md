@@ -2,6 +2,19 @@
 
 Changes to `docs/SPEC.md` after approval. Newest first.
 
+## 2026-11-20 · S3b database UI
+
+### D23: The UI looks like a database, not a to-do list (replaces D17's look)
+- **Why:** the owner tried S3 on the phone: it worked, but the pill list felt like a to-do app. They came from a Notion log and want to see their days as rows and columns.
+- **Now:** neutral white pages with a sidebar (desktop) or bottom bar (phone), large page titles, grey property rows, hairline tables, soft status tags (Done green, Minimum yellow, Missed red, Off grey). System UI font; Plus Jakarta Sans is removed. One action colour (blue).
+- **Today** = page properties (week, target, done, check-in) + a Routines table: checkbox = full in one tap, Status cell opens a menu for minimum/missed/off. Long-press is gone.
+- **Log** (new page, takes the Stats slot from §5): rows = days, columns = check-in mode, each routine, tomorrow's target, note; footer rows show 7- and 28-day consistency per routine. Any past cell can be changed (D9 already allows past dates). A Heatmap view shows the same data for 28 or 90 days.
+- **Routines** and **Plan** are tables; a routine opens as a page with properties.
+
+### D22: `GET /stats` returns one row per day
+- **Now:** `/stats` adds `days: [{ date, off, review: { mode, sessions_done, tomorrow_target, note } | null }]`, oldest first like the cells.
+- **Why:** the Log table needs each day's evening review next to the routine cells, in one call.
+
 ## 2026-11-20 · S3 core UI
 
 ### D21: `/today` returns today's saved review

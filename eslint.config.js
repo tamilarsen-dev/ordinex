@@ -4,7 +4,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".wrangler", "node_modules", "src/worker/worker-configuration.d.ts", "src/worker/db/migrations"] },
+  { ignores: ["dist", ".wrangler", ".claude", "node_modules", "src/worker/worker-configuration.d.ts", "src/worker/db/migrations"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

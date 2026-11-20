@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Button, Chip, ErrorLine, Field, Loading, Screen, Section, TextInput } from "../components/ui";
+import { Button, Chip, ErrorLine, Field, Icon, Loading, Screen, SelectInput, Section, TextInput } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import {
   guessDeviceLabel,
@@ -25,14 +25,20 @@ export default function Settings() {
   const settings = me.data?.settings;
   if (!settings) return <Loading />;
   return (
-    <Screen title="Settings">
+    <Screen title="Settings" icon="settings">
       <ProfileForm saved={pick(settings)} />
       <ThemePicker theme={settings.theme} />
       <Devices />
       <OffMode />
       <Section title="Your data">
-        <a href="/api/export.csv" download className="text-base font-medium text-act underline-offset-4 hover:underline">
-          Export everything as CSV
+        <p className="text-sm text-muted">Every check-in and evening review, as one spreadsheet file.</p>
+        <a
+          href="/api/export.csv"
+          download
+          className="inline-flex min-h-10 w-fit items-center gap-1.5 rounded-md border border-line px-3.5 text-sm hover:bg-hover"
+        >
+          <Icon name="download" className="size-4" />
+          Export as CSV
         </a>
       </Section>
     </Screen>
@@ -42,7 +48,7 @@ export default function Settings() {
 function TimeField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
   return (
     <Field label={label} hint={hint}>
-      <TextInput type="time" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} required />
+      <TextInput type="time" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className="w-36" required />
     </Field>
   );
 }
@@ -116,16 +122,14 @@ function ProfileForm({ saved }: { saved: SettingsDraft }) {
       </Section>
 
       <Section title="Reminders">
-        <div className="grid grid-cols-2 gap-3">
-          <TimeField label="Quiet from" value={draft.quiet_start} onChange={(v) => set("quiet_start", v)} />
-          <TimeField label="Quiet until" value={draft.quiet_end} onChange={(v) => set("quiet_end", v)} />
-        </div>
+        <TimeField label="Quiet from" value={draft.quiet_start} onChange={(v) => set("quiet_start", v)} />
+        <TimeField label="Quiet until" value={draft.quiet_end} onChange={(v) => set("quiet_end", v)} />
         <Field label="Most reminders per day" hint="Leave empty for no limit.">
-          <TextInput type="number" inputMode="numeric" min={0} max={100} value={cap} onChange={(e) => setCap(e.target.value)} />
+          <TextInput type="number" inputMode="numeric" min={0} max={100} placeholder="No limit" className="w-36" value={cap} onChange={(e) => setCap(e.target.value)} />
         </Field>
         {!capOk && <ErrorLine text="Use a whole number from 0 to 100, or leave it empty." />}
         <Field label="Bundle reminders within (minutes)" hint="Reminders this close together arrive as one.">
-          <TextInput type="number" inputMode="numeric" min={0} max={120} value={bundle} onChange={(e) => setBundle(e.target.value)} />
+          <TextInput type="number" inputMode="numeric" min={0} max={120} className="w-36" value={bundle} onChange={(e) => setBundle(e.target.value)} />
         </Field>
         {!bundleOk && <ErrorLine text="Use a whole number from 0 to 120." />}
       </Section>
@@ -228,7 +232,7 @@ function Devices() {
 
   return (
     <Section title="Notifications">
-      <p className="text-base">{state ? PUSH_TEXT[state] : "Checking this device…"}</p>
+      <p className="text-sm">{state ? PUSH_TEXT[state] : "Checking this device…"}</p>
       <div className="flex flex-wrap gap-2">
         {state === "on" ? (
           <Button
@@ -261,18 +265,14 @@ function Devices() {
       {(devices.data?.length ?? 0) > 0 && (
         <div className="flex flex-col gap-2">
           <Field label="Send a test notification" hint="Pick a routine to try the Full and Minimum buttons.">
-            <select
-              value={routineId}
-              onChange={(e) => setRoutineId(e.target.value)}
-              className="min-h-12 rounded-xl border border-line bg-surface px-3 text-base text-ink"
-            >
+            <SelectInput value={routineId} onChange={(e) => setRoutineId(e.target.value)}>
               <option value="">Plain test</option>
               {today.data?.routines.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name}
                 </option>
               ))}
-            </select>
+            </SelectInput>
           </Field>
           <Button
             variant="quiet"
@@ -292,15 +292,15 @@ function Devices() {
       {message && <p className="text-sm text-muted">{message}</p>}
 
       {devices.data && devices.data.length > 0 && (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="divide-y divide-line border-y border-line text-sm">
           {devices.data.map((d) => {
             const mine = d.endpoint === endpoint;
             return (
               <li key={d.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="flex min-w-0 flex-col">
-                  <span className="truncate text-base font-medium">
+                  <span className="truncate font-medium">
                     {d.device_label || "Unnamed device"}
-                    {mine && <span className="ml-2 text-xs font-semibold text-act">This device</span>}
+                    {mine && <span className="ml-2 rounded-[4px] bg-tag-blue px-1.5 py-0.5 text-xs text-tag-blue-ink">This device</span>}
                   </span>
                   <span className="text-xs text-muted">{formatWhen(d.last_ok_at)}</span>
                 </div>
@@ -350,7 +350,7 @@ function OffMode() {
       </p>
       {off.isPending ? null : off.data ? (
         <>
-          <p className="text-base">
+          <p className="text-sm">
             You're off since {formatDay(off.data.start_date)}
             {off.data.reason ? ` (${off.data.reason})` : ""}.
           </p>

@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
-import { TabBar } from "./components/TabBar";
+import { Nav } from "./components/Nav";
 import { ErrorLine, Loading, Screen } from "./components/ui";
 import { errorText } from "./lib/api";
 import { useMe } from "./lib/queries";
 import { applyTheme } from "./lib/theme";
 import Checkin from "./pages/Checkin";
+import Log from "./pages/Log";
 import Plan from "./pages/Plan";
 import RoutineForm from "./pages/RoutineForm";
 import Routines from "./pages/Routines";
@@ -39,11 +40,12 @@ export default function App() {
 
   const fullScreen = location.pathname === "/welcome" || location.pathname === "/checkin";
   return (
-    <>
+    <div className={fullScreen ? "" : "md:pl-60"}>
       <Routes>
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/" element={<Today />} />
         <Route path="/checkin" element={<Checkin />} />
+        <Route path="/log" element={<Log />} />
         <Route path="/routines" element={<Routines />} />
         <Route path="/routines/new" element={<RoutineForm />} />
         <Route path="/routines/:id" element={<RoutineForm />} />
@@ -51,7 +53,7 @@ export default function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {!fullScreen && <TabBar />}
-    </>
+      {!fullScreen && <Nav name={me.data.settings?.name ?? ""} />}
+    </div>
   );
 }

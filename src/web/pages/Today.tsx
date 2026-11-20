@@ -1,28 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router";
-import { RoutinePill } from "../components/RoutinePill";
-import { Sheet } from "../components/Sheet";
-import { Button, ErrorLine, Loading, Screen } from "../components/ui";
+import { Button, Checkbox, ErrorLine, Icon, Loading, Menu, MenuItem, Prop, Props, Screen, StatusTag, Tag, Th } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import { keys, useToday } from "../lib/queries";
-import { doneCount, greeting, weekdayName, withCheckin } from "../lib/today";
+import { STATUS, STATUS_ORDER } from "../lib/status";
+import { doneCount, formatDay, greeting, withCheckin } from "../lib/today";
 import type { CheckinValue, Today as TodayData, TodayRoutine } from "../lib/types";
 
 type CheckinVars = { routine: TodayRoutine; value: CheckinValue; date: string };
 
-const CHOICES: { value: CheckinValue; label: string; hint: (r: TodayRoutine) => string }[] = [
-  { value: "full", label: "Done", hint: (r) => r.full_version },
-  { value: "minimum", label: "Minimum", hint: (r) => r.minimum_version },
-  { value: "missed", label: "Missed", hint: () => "Didn't happen today" },
-  { value: "off", label: "Off", hint: () => "Doesn't count today" },
-];
+const HINT: Record<CheckinValue, (r: TodayRoutine) => string> = {
+  full: (r) => r.full_version,
+  minimum: (r) => r.minimum_version,
+  missed: () => "Didn't happen today",
+  off: () => "Doesn't count today",
+};
 
 export default function Today() {
   const today = useToday();
   const qc = useQueryClient();
-  const [sheetFor, setSheetFor] = useState<TodayRoutine | null>(null);
+  const [menu, setMenu] = useState<{ routine: TodayRoutine; anchor: HTMLElement } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
 
   const checkin = useMutation({
     mutationFn: ({ routine, value, date }: CheckinVars) =>
@@ -38,7 +38,10 @@ export default function Today() {
       if (ctx?.previous) qc.setQueryData(keys.today, ctx.previous);
       setError(`${routine.name}: ${errorText(err)}`);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.today }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.today });
+      void qc.invalidateQueries({ queryKey: keys.stats });
+    },
   });
 
   if (today.isPending) return <Loading />;
@@ -57,107 +60,198 @@ export default function Today() {
   const missed = new Set(t.missed_yesterday);
   const done = doneCount(t);
   const week = t.plan_week;
+  const sessionName = new Map(t.sessions.map((s) => [s.id, s.name]));
 
   return (
-    <Screen>
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-muted">
-          {weekdayName(t.weekday)}
-          {week ? `, week ${week.week_no}: ${week.title}` : ""}
-        </p>
-        <h1 className="text-xl font-bold tracking-tight">
-          {greeting(t.time)}, {t.name}.
-        </h1>
-        {t.identity && <p className="text-lg leading-snug font-medium text-ink/80">{t.identity}</p>}
-      </header>
+    <Screen
+      wide
+      icon="sun"
+      crumb={`${greeting(t.time)}, ${t.name}`}
+      title={formatDay(t.date)}
+    >
+      {t.identity && (
+        <blockquote className="border-l-[3px] border-ink pl-3.5 text-base leading-relaxed">{t.identity}</blockquote>
+      )}
+
+      <Props>
+        {week && (
+          <Prop label="Week" icon="calendar">
+            <Tag tone="blue">Week {week.week_no}</Tag>
+            <span className="truncate">{week.title}</span>
+          </Prop>
+        )}
+        <Prop label="Target" icon="target">
+          {t.tomorrow_target ? <span className="font-medium">{t.tomorrow_target}</span> : <span className="text-faint">Empty</span>}
+        </Prop>
+        <Prop label="Done" icon="check">
+          <span className="tnum">
+            {done} of {t.routines.length}
+          </span>
+          {t.routines.length > 0 && <Progress value={done / t.routines.length} />}
+        </Prop>
+        <Prop label="Check-in" icon="moon">
+          {t.review_done ? (
+            <>
+              <Tag tone="green">Saved</Tag>
+              <Link to="/checkin" className="text-muted underline decoration-line underline-offset-4 hover:text-ink">
+                Edit
+              </Link>
+            </>
+          ) : t.checkin_open ? (
+            <Link to="/checkin" className="font-medium text-act hover:underline">
+              Start evening check-in
+            </Link>
+          ) : (
+            <span className="text-faint">Opens in the evening</span>
+          )}
+        </Prop>
+      </Props>
 
       {t.is_off && (
-        <p className="rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-muted">
-          Off today. Reminders are paused and today doesn't count in your stats.
-        </p>
+        <Callout icon="moon">Off today. Reminders are paused and today doesn't count in your stats.</Callout>
       )}
-
       {!t.is_off && missed.size > 0 && (
-        <p className="rounded-2xl bg-sun/15 px-4 py-3 text-sm">
-          Yesterday slipped. Today, just the minimum is enough.
-        </p>
+        <Callout icon="flag">Yesterday slipped. Today, just the minimum is enough. It's highlighted below.</Callout>
       )}
 
-      {t.tomorrow_target && (
-        <section className="border-l-4 border-act pl-4">
-          <h2 className="text-sm text-muted">Today's target</h2>
-          <p className="text-base font-semibold">{t.tomorrow_target}</p>
-        </section>
-      )}
+      <section aria-labelledby="routines-title" className="flex flex-col gap-1">
+        <div className="flex items-center gap-2 pb-1">
+          <h2 id="routines-title" className="text-base font-semibold">
+            Routines
+          </h2>
+          <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-sm text-muted">
+            <Icon name="table" className="size-3.5" />
+            Today
+          </span>
+        </div>
 
-      <section className="flex flex-col gap-3" aria-label="Routines">
-        {t.routines.length > 0 && (
-          <p className="text-sm text-muted">
-            {done === t.routines.length && done > 0 ? "All done for today." : `${done} of ${t.routines.length} done`}
-          </p>
-        )}
-        {t.routines.map((r) => (
-          <RoutinePill
-            key={r.id}
-            routine={r}
-            highlightMinimum={missed.has(r.id)}
-            onTap={() => (r.checkin === "full" ? setSheetFor(r) : save(r, "full"))}
-            onMore={() => setSheetFor(r)}
-          />
-        ))}
-        {t.routines.length === 0 && (
-          <div className="flex flex-col items-start gap-3 py-6">
-            <p className="text-base">Nothing scheduled today.</p>
-            <Link to="/routines/new" className="text-sm font-semibold text-act">
-              Add a routine
+        {t.routines.length === 0 ? (
+          <div className="flex flex-col items-start gap-2 border-t border-line py-6">
+            <p className="text-sm text-muted">Nothing scheduled today.</p>
+            <Link to="/routines/new" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+              <Icon name="plus" className="size-4" /> New routine
             </Link>
           </div>
+        ) : (
+          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[40rem] border-collapse text-sm">
+              <thead>
+                <tr>
+                  <Th className="sticky left-0 z-[1] w-10 bg-paper px-0">
+                    <span className="sr-only">Done</span>
+                  </Th>
+                  <Th icon="text" className="sticky left-10 z-[1] bg-paper">
+                    Name
+                  </Th>
+                  <Th icon="status">Status</Th>
+                  <Th icon="text">Minimum</Th>
+                  <Th icon="clock">Time</Th>
+                  <Th icon="tag">Session</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {t.routines.map((r) => {
+                  const highlight = missed.has(r.id) && !r.checkin;
+                  return (
+                    <tr key={r.id} className="group hover:bg-hover/60 [&>*]:border-b [&>*]:border-line">
+                      <td className="sticky left-0 z-[1] w-10 bg-paper group-hover:bg-hover">
+                        <Checkbox
+                          checked={r.checkin === "full"}
+                          partial={r.checkin !== null && r.checkin !== "full"}
+                          label={`${r.name}: mark done`}
+                          // Empty or partial → done in one tap. Already done → choose another status.
+                          onChange={(box) => (r.checkin === "full" ? setMenu({ routine: r, anchor: box }) : save(r, "full"))}
+                        />
+                      </td>
+                      <td className="sticky left-10 z-[1] max-w-[11rem] bg-paper px-2 group-hover:bg-hover">
+                        <span className="flex items-center gap-2">
+                          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} aria-hidden />
+                          <span
+                            className={`truncate font-medium ${r.checkin === "full" ? "text-muted line-through decoration-faint" : ""}`}
+                          >
+                            {r.name}
+                          </span>
+                        </span>
+                      </td>
+                      <td className="px-1">
+                        <button
+                          type="button"
+                          aria-haspopup="menu"
+                          aria-label={`${r.name} status: ${r.checkin ? STATUS[r.checkin].label : "empty"}. Change`}
+                          className="flex min-h-10 w-full min-w-[7rem] items-center rounded-md px-1 hover:bg-hover"
+                          onClick={(e) => setMenu({ routine: r, anchor: e.currentTarget })}
+                        >
+                          <StatusTag value={r.checkin} />
+                        </button>
+                      </td>
+                      <td className="max-w-[16rem] px-2">
+                        {highlight ? (
+                          <Tag tone="yellow">{r.minimum_version}</Tag>
+                        ) : (
+                          <span className="block truncate text-muted">{r.minimum_version}</span>
+                        )}
+                      </td>
+                      <td className="px-2 whitespace-nowrap text-muted">{r.time ?? ""}</td>
+                      <td className="px-2 whitespace-nowrap">
+                        {r.session_id && sessionName.get(r.session_id) ? <Tag>{sessionName.get(r.session_id)}</Tag> : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
+        <p className="px-2 pt-1 text-xs text-muted">Tick the box when it's done. Tap Status for minimum, missed or off.</p>
         <ErrorLine text={error} />
       </section>
 
       {t.checkin_open && !t.review_done && (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 px-5 pb-3">
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 px-4 pb-3 md:hidden">
           <Link
             to="/checkin"
-            className="mx-auto flex min-h-14 max-w-md items-center justify-center rounded-2xl bg-act text-base font-semibold text-act-ink shadow-[0_8px_24px_-12px_var(--act)]"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-act text-sm font-medium text-act-ink shadow-[0_6px_20px_-8px_rgba(15,15,15,0.35)]"
           >
+            <Icon name="moon" className="size-4" />
             Start evening check-in
           </Link>
         </div>
       )}
-      {t.review_done && (
-        <p className="text-sm text-muted">
-          Check-in for {weekdayName(t.weekday)} saved.{" "}
-          <Link to="/checkin" className="font-semibold text-act">
-            Edit
-          </Link>
-        </p>
-      )}
 
-      <Sheet open={sheetFor !== null} onClose={() => setSheetFor(null)} title={sheetFor?.name ?? ""}>
-        {sheetFor && (
-          <ul className="flex flex-col gap-2">
-            {CHOICES.map((c) => (
-              <li key={c.value}>
-                <button
-                  type="button"
-                  className={`flex min-h-14 w-full flex-col justify-center rounded-2xl border px-4 text-left ${
-                    sheetFor.checkin === c.value ? "border-act" : "border-line"
-                  }`}
-                  onClick={() => {
-                    save(sheetFor, c.value);
-                    setSheetFor(null);
-                  }}
-                >
-                  <span className="text-base font-semibold">{c.label}</span>
-                  <span className="text-sm text-muted">{c.hint(sheetFor)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Sheet>
+      {menu && (
+        <Menu anchor={menu.anchor} onClose={closeMenu} label={`${menu.routine.name} status`}>
+          {STATUS_ORDER.map((v) => (
+            <MenuItem
+              key={v}
+              selected={menu.routine.checkin === v}
+              hint={HINT[v](menu.routine)}
+              onSelect={() => {
+                save(menu.routine, v);
+                setMenu(null);
+              }}
+            >
+              <StatusTag value={v} />
+            </MenuItem>
+          ))}
+        </Menu>
+      )}
     </Screen>
+  );
+}
+
+function Progress({ value }: { value: number }) {
+  return (
+    <span className="ml-1 inline-block h-1.5 w-24 overflow-hidden rounded-full bg-line" aria-hidden>
+      <span className="block h-full rounded-full bg-tag-green-ink transition-[width] duration-300" style={{ width: `${Math.round(value * 100)}%` }} />
+    </span>
+  );
+}
+
+export function Callout({ icon, children }: { icon: Parameters<typeof Icon>[0]["name"]; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 rounded-md bg-hover px-4 py-3 text-sm">
+      <Icon name={icon} className="mt-0.5 size-4 shrink-0 text-muted" />
+      <p>{children}</p>
+    </div>
   );
 }

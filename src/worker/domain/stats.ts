@@ -68,10 +68,22 @@ export async function buildStats(db: Db, s: SettingsRow, today: string, days: nu
 
   const reviewed = new Set(reviews.filter((r) => r.mode !== "off").map((r) => r.date));
   const countable = dates.filter((d) => !off.has(d) && (d !== today || reviewed.has(d)));
+  const reviewOf = new Map(reviews.map((r) => [r.date, r]));
   return {
     from,
     to: today,
     routines: routineStats,
+    // D22: one row per day for the Log table, newest last like the cells.
+    days: dates.map((date) => {
+      const r = reviewOf.get(date);
+      return {
+        date,
+        off: off.has(date),
+        review: r
+          ? { mode: r.mode, sessions_done: r.sessionsDone, tomorrow_target: r.tomorrowTarget, note: r.note }
+          : null,
+      };
+    }),
     reviews: { done: countable.filter((d) => reviewed.has(d)).length, total: countable.length },
   };
 }

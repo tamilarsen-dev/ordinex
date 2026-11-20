@@ -85,7 +85,7 @@ export default function Welcome() {
         >
           <h1 className="text-xl leading-tight font-bold tracking-tight">Let's set up your days.</h1>
           <Field label="What should we call you?">
-            <TextInput value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={60} autoComplete="given-name" />
+            <TextInput boxed value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={60} autoComplete="given-name" />
           </Field>
           <Button type="submit" disabled={!name.trim()}>
             Continue
@@ -103,7 +103,7 @@ export default function Welcome() {
         >
           <h1 className="text-xl leading-tight font-bold tracking-tight">Where are you?</h1>
           <Field label="Time zone" hint="Your days and reminders follow this. Change it in Settings when you travel.">
-            <TextInput value={timezone} onChange={(e) => setTimezone(e.target.value)} list="zones" />
+            <TextInput boxed value={timezone} onChange={(e) => setTimezone(e.target.value)} list="zones" />
             <datalist id="zones">
               {zones.map((z) => (
                 <option key={z} value={z} />
@@ -131,7 +131,7 @@ export default function Welcome() {
         >
           <h1 className="text-xl leading-tight font-bold tracking-tight">Who are you becoming?</h1>
           <Field label="One sentence about the person you're building" hint="It sits at the top of Today. You can skip it.">
-            <TextInput value={identity} onChange={(e) => setIdentity(e.target.value)} placeholder="I am someone who writes code every day" maxLength={200} />
+            <TextInput boxed value={identity} onChange={(e) => setIdentity(e.target.value)} placeholder="I am someone who writes code every day" maxLength={200} />
           </Field>
           <div className="flex gap-2">
             <Button variant="quiet" onClick={back}>
@@ -178,13 +178,13 @@ export default function Welcome() {
             {routines.map((r, i) => (
               <li key={i} className="flex flex-col gap-2 border-l-4 pl-3" style={{ borderColor: ROUTINE_COLORS[i % ROUTINE_COLORS.length] }}>
                 <Field label="Name">
-                  <TextInput value={r.name} onChange={(e) => editRoutine(i, { name: e.target.value })} placeholder="Read" maxLength={60} />
+                  <TextInput boxed value={r.name} onChange={(e) => editRoutine(i, { name: e.target.value })} placeholder="Read" maxLength={60} />
                 </Field>
                 <Field label="Full version">
-                  <TextInput value={r.full_version} onChange={(e) => editRoutine(i, { full_version: e.target.value })} placeholder="20 pages" maxLength={200} />
+                  <TextInput boxed value={r.full_version} onChange={(e) => editRoutine(i, { full_version: e.target.value })} placeholder="20 pages" maxLength={200} />
                 </Field>
                 <Field label="Minimum version">
-                  <TextInput value={r.minimum_version} onChange={(e) => editRoutine(i, { minimum_version: e.target.value })} placeholder="1 page" maxLength={200} />
+                  <TextInput boxed value={r.minimum_version} onChange={(e) => editRoutine(i, { minimum_version: e.target.value })} placeholder="1 page" maxLength={200} />
                 </Field>
               </li>
             ))}

@@ -32,3 +32,12 @@ export function planToInput(draft: PlanDraft): PlanInput {
     weeks: draft.weeks.map((w, i) => ({ week_no: i + 1, title: w.title.trim(), topics: topicsFromText(w.topics) })),
   };
 }
+
+/** The plan week a local date falls in, or null outside the plan. Same rule as the server: week 1 starts on start_date. */
+export function weekOf(plan: Pick<Plan, "start_date" | "weeks"> | null | undefined, date: string): number | null {
+  if (!plan) return null;
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${plan.start_date}T00:00:00Z`)) / 86_400_000);
+  if (days < 0) return null;
+  const no = Math.floor(days / 7) + 1;
+  return plan.weeks.some((w) => w.week_no === no) ? no : null;
+}

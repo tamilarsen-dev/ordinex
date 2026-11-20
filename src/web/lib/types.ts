@@ -75,3 +75,29 @@ export type Today = {
 export type Device = { id: string; endpoint: string; device_label: string; last_ok_at: string | null; created_at: string };
 
 export type OffPeriod = { id: string; start_date: string; end_date: string | null; reason: string | null };
+
+export type StatCell = { date: string; scheduled: boolean; off: boolean; value: CheckinValue | null };
+
+export type StatRoutine = {
+  id: string;
+  name: string;
+  color: string;
+  archived: boolean;
+  cells: StatCell[];
+  consistency_7: number | null;
+  consistency_28: number | null;
+};
+
+export type LogDay = {
+  date: string;
+  off: boolean;
+  review: { mode: "normal" | "minimum" | "off"; sessions_done: string[]; tomorrow_target: string | null; note: string | null } | null;
+};
+
+export type Stats = {
+  from: string;
+  to: string;
+  routines: StatRoutine[];
+  days: LogDay[];
+  reviews: { done: number; total: number };
+};

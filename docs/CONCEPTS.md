@@ -131,3 +131,22 @@ Di `tests/checkins.test.ts`, check-in jam **00:40 WIB tanggal 21** disimpan deng
 ### Pertanyaan untukmu
 
 Di Today, kamu tap **Read** dua kali dengan cepat saat sinyal jelek: tap pertama gagal, tap kedua berhasil. Menurutmu, pill akhirnya menunjukkan apa, dan kenapa `onSettled` yang mengambil ulang data dari server penting di kasus ini?
+
+## S3b · UI ala database (2026-11-20)
+
+### 1. Lapisan tampilan terpisah dari data
+- **Konsep:** UI hanyalah cara menampilkan data yang sama. Kalau API dan database dirancang baik, tampilan bisa diganti total tanpa menyentuh backend.
+- **Kenapa:** redesign ini mengganti semua layar, tapi backend hanya bertambah satu field (`days` di `/stats`, D22). Check-in, review, dan aturan hari tetap sama.
+- **Di kode kita:** `src/web/pages/*` ditulis ulang, sedangkan `src/worker/*` hampir tidak berubah. Tes backend tetap hijau tanpa diubah.
+
+### 2. Design token
+- **Konsep:** warna, ukuran teks, dan font disimpan sebagai variabel (token), bukan ditulis langsung di tiap komponen.
+- **Kenapa:** mengganti seluruh gaya cukup dengan mengganti token di satu file. Dark mode juga cuma menukar nilai variabelnya.
+- **Di kode kita:** `src/web/index.css` mendefinisikan `--paper`, `--line`, `--tag-green`, dan lainnya. Komponen memakai `bg-paper` dan `text-muted`, bukan kode warna.
+
+### 3. Tabel dengan baris rekap
+- **Konsep:** satu baris = satu hari, satu kolom = satu routine, dan baris paling bawah (`tfoot`) berisi ringkasan, seperti fitur "Calculate" di Notion.
+- **Di kode kita:** `src/web/pages/Log.tsx` membaca `/stats`, lalu menampilkan `consistency_7` dan `consistency_28` di footer setiap kolom.
+
+### Pertanyaanmu
+Kenapa di halaman Log, tanggal yang lebih dulu disimpan di server (urutan lama → baru), tapi tabel menampilkannya terbalik (baru → lama)? Di mana sebaiknya pembalikan urutan itu dilakukan, dan kenapa?
