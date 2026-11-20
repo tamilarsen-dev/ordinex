@@ -6,7 +6,7 @@ The plan comes from SPEC §11. Detailed plans live in `docs/superpowers/plans/`.
 | Session | Goal | Status |
 | --- | --- | --- |
 | S0 · Spec | Write and approve the MVP spec | ✅ Done |
-| S1 · Push spike | Prove the riskiest part first | ✅ Done on the owner's phone (one open question: Minimum) |
+| S1 · Push spike | Prove the riskiest part first | ✅ Done on the owner's phone |
 | **S2 · Data + API** | Full schema, all endpoints, date rules | ✅ Code done, tests green (deploy + phone check pending) |
 | S3 · Core UI | Onboarding, Today, Evening check-in, Routines, Settings | ⬜ |
 | S4 · Scheduler + stats | Reminder dispatcher, heatmap, export, Notion import | ⬜ |
@@ -27,7 +27,7 @@ The plan comes from SPEC §11. Detailed plans live in `docs/superpowers/plans/`.
 **Done when:** a test push arrives on the owner's Android phone and the **Full** button writes a row to D1.
 
 **Status:** ✅ done. On 2026-11-20 the owner received the test push on Android and tapping **Full** wrote a row to production D1.
-**Open question:** tapping **Minimum** did not show up in the list. Not investigated yet; see *Open items*.
+**Resolved:** the "Minimum not recorded" report was a mix-up; the owner confirmed on 2026-11-20 that Minimum worked from the start.
 
 ### What was built
 
@@ -111,7 +111,7 @@ Smaller calls made during the build:
 
 ### Open items
 
-- **Minimum tap not recorded** on the phone. Next check: which notification appears after tapping Minimum, and whether `select * from spike_actions` has a `minimum` row.
+- ~~Minimum tap not recorded~~: resolved, it was a mix-up (owner, 2026-11-20).
 - Merge `s1-push-spike` into `main` once the owner is ready.
 
 ### Fixes after the first deploy
@@ -200,7 +200,7 @@ Plan: `docs/superpowers/plans/2026-11-20-s2-data-api.md`. Branch: `s2-data-api` 
 
 ### Open items
 
-- **S1 open item (Minimum tap not recorded):** re-check on the phone after deploy with a routine test push.
+- The routine test push needs at least one routine; until S3, create it with `POST /api/routines` and reload the test page.
 - `wrangler dev` serves the last `npm run build` output; build before using it.
 - Local D1 has rows from the smoke check (local only).
 
