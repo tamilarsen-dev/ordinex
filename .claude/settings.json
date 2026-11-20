@@ -1,0 +1,25 @@
+{
+  "includeCoAuthoredBy": false,
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev)",
+      "Bash(npm run test*)",
+      "Bash(npm test*)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run lint*)",
+      "Bash(npm run db:migrate:local)",
+      "Bash(npx wrangler d1 execute * --local *)",
+      "Bash(git status)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ],
+    "deny": [
+      "Bash(git push*)",
+      "Bash(npx wrangler deploy*)",
+      "Bash(npm run deploy*)",
+      "Bash(npm run db:migrate:remote)",
+      "Read(./.dev.vars)",
+      "Read(./.env)"
+    ]
+  }
+}
