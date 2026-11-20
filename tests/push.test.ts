@@ -2,10 +2,13 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../src/worker/db/client";
-import { pushSubscriptions } from "../src/worker/db/schema";
+import { pushSubscriptions, settings } from "../src/worker/db/schema";
 import type { Bindings } from "../src/worker/env";
 import { createApp } from "../src/worker/index";
+import { defaultDeps } from "../src/worker/deps";
 import { sendPush } from "../src/worker/push/send";
+import { routineTestPayload, TEST_PAYLOAD } from "../src/worker/routes/push";
+import { resetDb } from "./helpers/db";
 import { makeSubscriptionKeys, makeVapidKeys } from "./helpers/push-keys";
 
 let bindings: Bindings;
@@ -117,7 +120,7 @@ describe("GET /api/push/vapid-public-key", () => {
 describe("POST /api/push/test", () => {
   it("sends to live devices and deletes gone ones (410)", async () => {
     const { fetchFn } = stubFetch((url) => (url.endsWith("/gone") ? 410 : 201));
-    const app = createApp({ fetchFn });
+    const app = createApp({ ...defaultDeps, fetchFn });
     await subscribe(app, "https://push.example/live");
     await subscribe(app, "https://push.example/gone");
 
@@ -131,7 +134,7 @@ describe("POST /api/push/test", () => {
 
   it("deletes a device on 404 too", async () => {
     const { fetchFn } = stubFetch(() => 404);
-    const app = createApp({ fetchFn });
+    const app = createApp({ ...defaultDeps, fetchFn });
     await subscribe(app, "https://push.example/a");
     const res = await app.request("/api/push/test", { method: "POST" }, bindings);
     expect(await res.json()).toEqual({ sent: 0, removed: 1, failed: 0 });
@@ -139,7 +142,7 @@ describe("POST /api/push/test", () => {
 
   it("keeps a device when the push service errors (500)", async () => {
     const { fetchFn } = stubFetch(() => 500);
-    const app = createApp({ fetchFn });
+    const app = createApp({ ...defaultDeps, fetchFn });
     await subscribe(app, "https://push.example/a");
     const res = await app.request("/api/push/test", { method: "POST" }, bindings);
     expect(await res.json()).toEqual({ sent: 0, removed: 0, failed: 1 });
@@ -164,5 +167,52 @@ describe("sendPush", () => {
     expect(headers.get("content-encoding")).toBe("aes128gcm");
     expect(headers.get("ttl")).toBe("3600");
     expect(headers.get("urgency")).toBe("high");
+  });
+});
+
+describe("POST /api/push/test with a routine", () => {
+  it("builds a routine push with Full/Minimum and today's check-in target", () => {
+    const payload = routineTestPayload(
+      { id: "01R", name: "DSA", afterWhat: "after closing the shop", minimumVersion: "1 easy problem" },
+      "2026-11-20",
+    );
+    expect(payload).toEqual({
+      title: "DSA",
+      body: "after closing the shop. Minimum: 1 easy problem.",
+      tag: "routine-01R",
+      actions: [
+        { action: "full", title: "Full" },
+        { action: "minimum", title: "Minimum" },
+      ],
+      checkin: { routine_id: "01R", date: "2026-11-20" },
+      url: "/",
+    });
+  });
+
+  it("drops the cue sentence when after_what is empty", () => {
+    const payload = routineTestPayload({ id: "01R", name: "DSA", afterWhat: "", minimumVersion: "1 easy problem" }, "2026-11-20");
+    expect(payload.body).toBe("Minimum: 1 easy problem.");
+  });
+
+  it("the plain test push has only an Open action", async () => {
+    const { calls, fetchFn } = stubFetch(() => 201);
+    const app = createApp({ ...defaultDeps, fetchFn });
+    await subscribe(app, "https://push.example/a");
+    expect(TEST_PAYLOAD.actions).toEqual([{ action: "open", title: "Open" }]);
+    const res = await app.request("/api/push/test", { method: "POST" }, bindings);
+    expect(await res.json()).toEqual({ sent: 1, removed: 0, failed: 0 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("unknown routine → 422 unknown_routine", async () => {
+    await resetDb();
+    await getDb(env).insert(settings).values({ id: 1, name: "Tester", timezone: "Asia/Jakarta", createdAt: "x", updatedAt: "x" });
+    const res = await createApp().request(
+      "/api/push/test",
+      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ routine_id: "nope" }) },
+      bindings,
+    );
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: "unknown_routine" });
   });
 });
