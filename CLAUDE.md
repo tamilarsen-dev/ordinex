@@ -6,7 +6,7 @@ Single-user personal OS web app (PWA): habits, evening check-ins, push reminders
 ## Roles
 - Claude writes the code. The owner (gameBoy) learns the concepts, runs deploys, and pushes to GitHub.
 - After each session, add a short concept note to `docs/CONCEPTS.md`: concept → why → how it shows up in our code → one question for the owner. Written in Indonesian.
-- Talk to the owner in Indonesian. All code, comments, UI text, and docs (except CONCEPTS.md) in English.
+- Talk to the owner in Indonesian. All code, comments, UI text, and docs (except CONCEPTS.md and PANDUAN.md, which are learning docs for the owner) in English.
 
 ## Git rules
 - Never `git push`. Never run `wrangler deploy` unless asked; give the command instead.

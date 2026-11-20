@@ -4,7 +4,7 @@ What ORDINEX is built from, why each piece was chosen, and how they connect.
 The product rules live in [`SPEC.md`](SPEC.md). Changes to the spec live in [`DECISIONS.md`](DECISIONS.md).
 The build history per session lives in [`SESSIONS.md`](SESSIONS.md).
 
-Last updated: 2026-11-20 (end of S1 code work).
+Last updated: 2026-11-20 (S1 done on the owner's phone). For a beginner-friendly walkthrough in Indonesian, read [`PANDUAN.md`](PANDUAN.md).
 
 ---
 
@@ -153,8 +153,8 @@ Status: ✅ done · 🟡 partly done · ⬜ not started. Session = when it is bu
 
 | # | Feature (SPEC §2.1) | Session | Status | Notes |
 | --- | --- | --- | --- | --- |
-| — | Push pipeline: subscribe, encrypt, send, notification buttons → D1 | S1 | 🟡 | Works locally with a real FCM push. Waiting for the phone test on the deployed app. |
-| — | Login wall + API token check | S1 | 🟡 | Code done and tested; Access setup in the dashboard is the owner's step. |
+| — | Push pipeline: subscribe, encrypt, send, notification buttons → D1 | S1 | ✅ | Verified on the owner's Android phone. Open: a Minimum tap was not recorded. |
+| — | Login wall + API token check | S1 | ✅ | Access live; bypass for manifest, icons, sw.js. |
 | 1 | Configurable routines | S2 API, S3 UI | ⬜ | |
 | 2 | Evening check-in (3 steps) | S2 API, S3 UI | ⬜ | |
 | 3 | One-tap check-in from app and notification | S2/S3 | 🟡 | The notification-button path is proven in S1 with a temporary table. |

@@ -6,7 +6,7 @@ The plan comes from SPEC §11. Detailed plans live in `docs/superpowers/plans/`.
 | Session | Goal | Status |
 | --- | --- | --- |
 | S0 · Spec | Write and approve the MVP spec | ✅ Done |
-| **S1 · Push spike** | Prove the riskiest part first | 🟡 Code done, waiting for the phone test |
+| **S1 · Push spike** | Prove the riskiest part first | ✅ Done on the owner's phone (one open question: Minimum) |
 | S2 · Data + API | Full schema, all endpoints, date rules | ⬜ Next |
 | S3 · Core UI | Onboarding, Today, Evening check-in, Routines, Settings | ⬜ |
 | S4 · Scheduler + stats | Reminder dispatcher, heatmap, export, Notion import | ⬜ |
@@ -26,7 +26,8 @@ The plan comes from SPEC §11. Detailed plans live in `docs/superpowers/plans/`.
 **Goal (SPEC §11):** Worker + D1 + Access + PWA + Web Push + one action button.
 **Done when:** a test push arrives on the owner's Android phone and the **Full** button writes a row to D1.
 
-**Status:** all code is done and tested. The "done when" check needs the owner's deploy and phone test (see *Left to do*).
+**Status:** ✅ done. On 2026-11-20 the owner received the test push on Android and tapping **Full** wrote a row to production D1.
+**Open question:** tapping **Minimum** did not show up in the list. Not investigated yet; see *Open items*.
 
 ### What was built
 
@@ -45,7 +46,7 @@ The plan comes from SPEC §11. Detailed plans live in `docs/superpowers/plans/`.
 | Tooling | `npm run vapid:generate` prints a key pair | `scripts/generate-vapid.ts` |
 | Claude Code safety | Deny list for push/deploy/secret commands and GitHub write tools; local tooling files ignored | `.claude/settings.json`, `.gitignore` |
 
-### Tests (34, all passing)
+### Tests (38, all passing)
 
 | File | What it proves |
 | --- | --- |
@@ -86,7 +87,7 @@ Smaller calls made during the build:
 - `sw.js` is 96 kB because it bundles Zod.
 - `npm audit`: 8 moderate findings in build-time tools only (minimatch via workbox-build).
 
-### Left to do (owner)
+### Deploy steps done (owner)
 
 1. `npx wrangler d1 create ordinex` → put the `database_id` into `wrangler.jsonc`.
 2. `npm run vapid:generate` → `npx wrangler secret put` for `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
@@ -94,7 +95,18 @@ Smaller calls made during the build:
 4. Cloudflare Access: allow your email; add a bypass for `/manifest.webmanifest`, `/icons/*`, `/sw.js`. Then `wrangler secret put` for `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`.
 5. On the phone: install, Enable notifications, Send test, tap **Full**, then
    `npx wrangler d1 execute ordinex --remote --command "select * from spike_actions"`.
-6. `git push -u origin s1-push-spike`; after the phone test passes, merge into `main`.
+6. `git push -u origin s1-push-spike`.
+
+### Open items
+
+- **Minimum tap not recorded** on the phone. Next check: which notification appears after tapping Minimum, and whether `select * from spike_actions` has a `minimum` row.
+- Merge `s1-push-spike` into `main` once the owner is ready.
+
+### Fixes after the first deploy
+
+- `wrangler d1 create` added a duplicate binding; the `DB` binding now points at the real database.
+- Preview URLs disabled (hostnames not covered by Access).
+- `GET /api/push/vapid-public-key` validates the key and explains a bad secret; `vapid:generate` prints bare values.
 
 ### Commits
 
