@@ -14,6 +14,11 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: true,
       retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
     },
+    mutations: {
+      // The default ("online") pauses a save while offline: the optimistic value would stay on screen
+      // unconfirmed and be lost when the app closes. "always" lets it fail at once, roll back and say so.
+      networkMode: "always",
+    },
   },
 });
 

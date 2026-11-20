@@ -5,13 +5,10 @@ import { Button, ErrorLine, Field, Loading, Screen, TextInput } from "../compone
 import { api, errorText } from "../lib/api";
 import { ROUTINE_COLORS } from "../lib/color";
 import { keys, useRoutines, useSessions } from "../lib/queries";
-import { DAY_SHORT } from "../lib/routine";
+import { DAY_SHORT, routineDraft, type RoutineDraft } from "../lib/routine";
 import type { Routine } from "../lib/types";
 
-type Draft = Pick<
-  Routine,
-  "name" | "identity" | "full_version" | "minimum_version" | "after_what" | "time" | "place" | "days" | "color" | "session_id"
->;
+type Draft = RoutineDraft;
 
 const EMPTY: Draft = {
   name: "",
@@ -45,7 +42,7 @@ export default function RoutineForm() {
 function Form({ existing, sessions }: { existing?: Routine; sessions: { id: string; name: string }[] }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [draft, setDraft] = useState<Draft>(() => (existing ? { ...existing } : { ...EMPTY, session_id: sessions[0]?.id ?? null }));
+  const [draft, setDraft] = useState<Draft>(() => (existing ? routineDraft(existing) : { ...EMPTY, session_id: sessions[0]?.id ?? null }));
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
   const done = () => {

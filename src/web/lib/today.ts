@@ -26,3 +26,11 @@ export function withCheckin(today: Today, routineId: string, value: CheckinValue
 export function doneCount(today: Today): number {
   return today.routines.filter((r) => r.checkin === "full" || r.checkin === "minimum").length;
 }
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-11-20" → "Friday, 20 November". Built by hand: ICU output differs between runtimes, and a calendar day must not shift by time zone. */
+export function formatDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  return `${weekdayName((d.getUTCDay() + 6) % 7)}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}

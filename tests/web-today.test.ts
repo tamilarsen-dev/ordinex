@@ -11,6 +11,7 @@ const base = (): Today => ({
   is_off: false,
   checkin_open: false,
   review_done: false,
+  review: null,
   tomorrow_target: null,
   plan_week: null,
   minimum_text: "",
@@ -68,8 +69,16 @@ describe("weekdayName", () => {
 describe("readableOn", () => {
   it("picks dark text on light colours and white on dark ones", async () => {
     const { readableOn } = await import("../src/web/lib/color");
-    expect(readableOn("#2F80ED")).toBe("#FFFFFF");
+    expect(readableOn("#1971C2")).toBe("#FFFFFF");
     expect(readableOn("#FFD84D")).toBe("#14201A");
     expect(readableOn("#14201A")).toBe("#FFFFFF");
+  });
+});
+
+describe("formatDay", () => {
+  it("formats a calendar day without shifting it", async () => {
+    const { formatDay } = await import("../src/web/lib/today");
+    expect(formatDay("2026-11-20")).toBe("Friday, 20 November");
+    expect(formatDay("2026-01-01")).toBe("Thursday, 1 January");
   });
 });

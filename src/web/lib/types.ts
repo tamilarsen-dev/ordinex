@@ -62,6 +62,8 @@ export type Today = {
   is_off: boolean;
   checkin_open: boolean;
   review_done: boolean;
+  /** Today's saved evening review (D21), or null. */
+  review: { mode: "normal" | "minimum" | "off"; sessions_done: string[]; tomorrow_target: string | null; note: string | null } | null;
   tomorrow_target: string | null;
   plan_week: PlanWeek | null;
   minimum_text: string;

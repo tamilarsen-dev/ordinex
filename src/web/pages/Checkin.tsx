@@ -7,31 +7,13 @@ import { api, errorText } from "../lib/api";
 import { checkinHeading, doneLine, targetQuestion } from "../lib/checkin";
 import { keys, useToday } from "../lib/queries";
 import { doneCount } from "../lib/today";
+import type { Today as TodayData } from "../lib/types";
 
 type Mode = "normal" | "minimum" | "off";
 type Step = "sessions" | "mode" | "target" | "done";
 
 export default function Checkin() {
   const today = useToday();
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const [step, setStep] = useState<Step | null>(null);
-  const [sessionsDone, setSessionsDone] = useState<string[]>([]);
-  const [mode, setMode] = useState<Mode>("normal");
-  const [target, setTarget] = useState("");
-
-  const save = useMutation({
-    mutationFn: (vars: { date: string; target: string | null }) =>
-      api(`/reviews/${vars.date}`, {
-        method: "PUT",
-        body: { mode, sessions_done: mode === "off" ? [] : sessionsDone, tomorrow_target: vars.target },
-      }),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: keys.today });
-      setStep("done");
-    },
-  });
-
   if (today.isPending) return <Loading />;
   if (today.isError)
     return (
@@ -39,8 +21,38 @@ export default function Checkin() {
         <ErrorLine text={errorText(today.error)} />
       </Screen>
     );
+  return <Flow t={today.data} />;
+}
 
-  const t = today.data;
+function Flow({ t }: { t: TodayData }) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  // D21: editing tonight's check-in starts from what was saved, so saving again doesn't wipe it.
+  const saved = t.review;
+  const [step, setStep] = useState<Step | null>(null);
+  const [sessionsDone, setSessionsDone] = useState<string[]>(() =>
+    (saved?.sessions_done ?? []).filter((id) => t.sessions.some((s) => s.id === id)),
+  );
+  const [mode, setMode] = useState<Mode>(saved?.mode ?? "normal");
+  const [target, setTarget] = useState(saved?.tomorrow_target ?? "");
+
+  const save = useMutation({
+    mutationFn: (vars: { date: string; target: string | null }) =>
+      api(`/reviews/${vars.date}`, {
+        method: "PUT",
+        body: {
+          mode,
+          sessions_done: mode === "off" ? [] : sessionsDone,
+          tomorrow_target: vars.target,
+          note: saved?.note ?? null,
+        },
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: keys.today });
+      setStep("done");
+    },
+  });
+
   const hasSessions = t.sessions.length > 0;
   const current: Step = step ?? (hasSessions ? "sessions" : "mode");
   const week = t.plan_week;

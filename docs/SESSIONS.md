@@ -8,7 +8,7 @@ The plan comes from SPEC §11. Detailed plans live in `docs/superpowers/plans/`.
 | S0 · Spec | Write and approve the MVP spec | ✅ Done |
 | S1 · Push spike | Prove the riskiest part first | ✅ Done on the owner's phone |
 | S2 · Data + API | Full schema, all endpoints, date rules | ✅ Done, deployed and checked on the owner's phone |
-| **S3 · Core UI** | Onboarding, Today, Evening check-in, Routines, Settings | ⬜ Next |
+| **S3 · Core UI** | Onboarding, Today, Evening check-in, Routines, Settings | 🟡 Code done, waiting for the phone check |
 | S4 · Scheduler + stats | Reminder dispatcher, heatmap, export, Notion import | ⬜ |
 | S5 · Polish | Visual pass, motion, empty states, deploy guide | ⬜ |
 
@@ -214,10 +214,73 @@ Plan: `docs/superpowers/plans/2026-11-20-s2-data-api.md`. Branch: `s2-data-api`,
 4. On the phone: pick the routine → **Send test** → tap **Full**. Send again → tap **Minimum**.
 5. `npx wrangler d1 execute ordinex --remote --command "select date, value, source from checkins"`.
 
-## S3 · Core UI
+## S3 · Core UI (2026-11-20)
 
-Onboarding, Today, Evening check-in, Routines, Settings. Design pass with the frontend-design skill.
+**Goal (SPEC §11):** Onboarding, Today, Evening check-in, Routines, Settings (+ Plan, D15).
 **Done when:** the owner completes a full evening check-in on the phone.
+
+**Status:** 🟡 code done, waiting for the owner's phone check. 206 tests passing, typecheck + lint + build clean.
+Plan: `docs/superpowers/plans/2026-11-20-s3-core-ui.md`. Branch: `s3-core-ui` (merge into `main` after the phone check).
+
+### What was built
+
+| Area | What | Where |
+| --- | --- | --- |
+| Foundation | Design tokens (light/dark), Plus Jakarta Sans, router, TanStack Query client, typed API client with one error type | `src/web/index.css`, `main.tsx`, `App.tsx`, `lib/api.ts` |
+| Onboarding | Name → time zone → identity → 1–5 routines (templates) → notifications → install hint; creates session "Main" once | `pages/Welcome.tsx` |
+| Today | Greeting from the server's time, routine pills (tap = Full, long-press = Minimum/Missed/Off), optimistic save with rollback, check-in button after `checkin_time` | `pages/Today.tsx`, `components/RoutinePill.tsx` |
+| Evening check-in | Sessions → Normal/Minimum/Off → tomorrow's target (plan topics as chips) → reward screen; "Edit" starts from the saved review | `pages/Checkin.tsx` |
+| Routines | Drag to reorder, full edit form, archive, sessions add/rename/delete | `pages/Routines.tsx`, `RoutineForm.tsx` |
+| Plan | Name, start date, weeks (title + topics) | `pages/Plan.tsx` |
+| Settings | Profile, times, quiet hours, cap, bundling, theme, devices (on/off, test push, list, remove), Off mode, CSV export | `pages/Settings.tsx` |
+| Backend | `/today` adds `time` and `review`; `GET /push/subscriptions`; `GET /off` | `src/worker/routes/` |
+| Removed | The S1/S2 test page | `pages/Spike.tsx` |
+
+### Tests (206, all passing)
+
+New in S3: `web-api`, `web-today`, `web-checkin`, `web-reorder`, `web-settings-plan`, `web-routine` (pure UI logic, API payloads checked against the shared Zod schemas, pill text contrast ≥ 4.5:1), plus `/today` `time` and `review`, device list without keys, and `GET /off`.
+
+### Browser check (local, production build, Playwright at 390×844)
+
+Onboarding from an empty database with a real FCM subscription → Today: tap = Full, long-press = Minimum (exactly two `PUT`s) → evening check-in → reward screen → "Edit" reopens it filled in → Settings: save, dark theme, Off mode on/off, test push delivered → Plan save → Routines: edit and reorder saved → offline tap rolls back and says so. Dark mode checked on every screen.
+
+### Decisions (details in `DECISIONS.md`)
+
+| # | Decision |
+| --- | --- |
+| D15 | A simple Plan screen ships in S3. |
+| D16 | Onboarding creates one session "Main" (only if none exists). |
+| D17 | Font and colours decided in S3. |
+| D18 | `/today` returns the local `time`. |
+| D19 | Device list endpoint; the test page is gone. |
+| D20 | `GET /off` returns the open Off mode period. |
+| D21 | `/today` returns today's saved review. |
+
+### Final review (fresh reviewer) — fixed
+
+- Editing a routine always failed: the form sent server-only fields (`id`, `sort`, timestamps) to a strict schema. The form now sends only editable fields; a test checks it against `routinePatch`.
+- Offline taps were paused instead of failing, so the pill showed an unconfirmed Full and the save could be lost. Mutations now run with `networkMode: "always"`: offline fails at once, rolls back and says "You're offline".
+- "Edit" on the check-in started blank and saving overwrote the review (D21).
+- White text on blue and orange pills was below 4.5:1. The text colour now picks the higher contrast, and the blue and teal swatches are darker.
+- Off mode showed a raw ISO date; it now reads "Friday, 20 November".
+
+### Known small issues (deferred)
+
+- Tapping one pill clears another pill's error message.
+- Onboarding retry after a partial save tracks routines by list position; removing a chip in between can skip or repeat one.
+- Push errors in Settings/Welcome can show raw server text.
+- With `theme = dark` on a light-mode device, the app shows light for a moment until `/me` loads.
+- Long-press tested with a mouse in Chromium only; the phone check covers Android touch.
+
+### Deploy steps (owner)
+
+No new migrations in S3.
+
+1. `npm run deploy`.
+2. On the phone, open the app. You are already onboarded from S2, so it opens on **Today**.
+3. **Routines** → check your routines, add a session (e.g. "Main") and put routines in it.
+4. **Settings** → **Turn on notifications** if needed → **Send test** with a routine → tap **Full**.
+5. After your check-in time: **Today** → **Evening check-in** → finish all steps. That is the S3 "done" check.
 
 ## S4 · Scheduler + stats
 

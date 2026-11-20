@@ -14,6 +14,7 @@ import {
 import { keys, useDevices, useMe, useOff, useToday } from "../lib/queries";
 import { capFromText, changedSettings, SETTINGS_FIELDS, type SettingsDraft } from "../lib/settings";
 import type { Theme } from "../lib/theme";
+import { formatDay } from "../lib/today";
 import type { Me, Settings as SettingsRow } from "../lib/types";
 
 const pick = (s: SettingsRow): SettingsDraft =>
@@ -350,7 +351,7 @@ function OffMode() {
       {off.isPending ? null : off.data ? (
         <>
           <p className="text-base">
-            You're off since {off.data.start_date}
+            You're off since {formatDay(off.data.start_date)}
             {off.data.reason ? ` (${off.data.reason})` : ""}.
           </p>
           <Button variant="quiet" disabled={stop.isPending} onClick={() => stop.mutate()}>

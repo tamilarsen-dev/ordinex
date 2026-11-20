@@ -10,6 +10,7 @@ type Today = {
   is_off: boolean;
   checkin_open: boolean;
   review_done: boolean;
+  review: { mode: string; sessions_done: string[]; tomorrow_target: string | null; note: string | null } | null;
   tomorrow_target: string | null;
   plan_week: { week_no: number; title: string; topics: string[] } | null;
   minimum_text: string;
@@ -88,6 +89,14 @@ describe("GET /today", () => {
       expect((await today()).tomorrow_target).toBe("closures & scope");
       await call("PUT", "/reviews/2026-11-20", { mode: "normal", sessions_done: [] });
       expect((await today()).review_done).toBe(true);
+    });
+
+    it("review is today's saved review, so editing the check-in starts from it (D21)", async () => {
+      expect((await today()).review).toBeNull();
+      const s = await createSession("Main");
+      await call("PUT", "/reviews/2026-11-19", { mode: "off", sessions_done: [], tomorrow_target: "old" });
+      await call("PUT", "/reviews/2026-11-20", { mode: "minimum", sessions_done: [s], tomorrow_target: "trees", note: "tired" });
+      expect((await today()).review).toEqual({ mode: "minimum", sessions_done: [s], tomorrow_target: "trees", note: "tired" });
     });
 
     it("plan_week shows the current week of the active plan", async () => {

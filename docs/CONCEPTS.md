@@ -92,3 +92,42 @@ Di `src/worker/routes/push.ts`, kita menghapus perangkat kalau push service menj
 ### Pertanyaan untukmu
 
 Di `tests/checkins.test.ts`, check-in jam **00:40 WIB tanggal 21** disimpan dengan `date = "2026-11-20"`. Bayangkan besok kamu terbang ke Tokyo (UTC+9) dan mengganti `timezone` di Settings. Check-in yang sudah tersimpan kemarin, apakah tanggalnya ikut berubah? Kenapa desain kita memilih begitu?
+
+---
+
+## S3 · Core UI (2026-11-20)
+
+### 1. Server state vs UI state
+
+**Konsep.** Ada dua jenis "keadaan" di aplikasi. *Server state* adalah data yang pemilik aslinya database: rutinitas, check-in, pengaturan. *UI state* hanya hidup di layar: langkah onboarding ke berapa, teks yang sedang diketik, sheet terbuka atau tidak. Keduanya diperlakukan berbeda.
+
+**Kenapa.** Server state bisa basi (data diubah dari HP lain, atau dari tombol notifikasi), jadi perlu diambil ulang, di-cache, dan disegarkan. UI state cukup disimpan dengan `useState`.
+
+**Di kode kita.**
+- `src/web/lib/queries.ts`: semua server state lewat TanStack Query dengan *query key* (`["today"]`, `["routines"]`, …). Satu key = satu cache.
+- Setelah menyimpan, kita memanggil `invalidateQueries({ queryKey: keys.today })`, artinya "data ini sudah basi, ambil lagi". Contoh: mengganti jam check-in di Settings membuat Today ikut diperbarui.
+- Draft form (Settings, Plan, RoutineForm) adalah UI state. Baru dikirim ke server saat kamu menekan **Save**.
+
+### 2. Optimistic update dengan rollback
+
+**Konsep.** Saat kamu tap rutinitas, pill langsung terisi *sebelum* server menjawab. Itu "optimis": kita anggap berhasil. Kalau ternyata gagal (offline, login kedaluwarsa), tampilan dikembalikan ke keadaan semula dan muncul pesan.
+
+**Kenapa.** Tap terasa instan walau sinyal lambat, tapi layar tidak pernah berbohong lama-lama: yang menang tetap jawaban server.
+
+**Di kode kita.**
+- `src/web/pages/Today.tsx`: `onMutate` menyimpan salinan data lama lalu memasang nilai baru (`withCheckin` di `lib/today.ts`, fungsi murni yang dites). `onError` memasang salinan lama lagi. `onSettled` meminta data segar dari server.
+- Diuji di browser: request `PUT /api/checkins` sengaja digagalkan, pill kembali ke **Minimum**, dan muncul "You're offline. Check your connection and try again."
+
+### 3. Satu kontrak API, dua sisi
+
+**Konsep.** Bentuk data yang dikirim aplikasi ke Worker didefinisikan **sekali** dengan Zod di `src/shared/api.ts`. Worker memakainya untuk menolak request yang salah, dan aplikasi web memakai tipe yang sama.
+
+**Kenapa.** Kalau aturan ditulis dua kali (sekali di form, sekali di server), suatu hari keduanya akan berbeda dan muncul bug "di form boleh, tapi server menolak".
+
+**Di kode kita.**
+- `tests/web-settings-plan.test.ts`: hasil `changedSettings()` dan `planToInput()` dicek langsung dengan `settingsPatch.safeParse` dan `planInput.safeParse`, skema yang sama dengan yang dipakai Worker.
+- Settings hanya mengirim field yang **berubah** (`PATCH`), jadi menyimpan nama tidak ikut menimpa tema yang baru saja kamu ganti di tab lain.
+
+### Pertanyaan untukmu
+
+Di Today, kamu tap **Read** dua kali dengan cepat saat sinyal jelek: tap pertama gagal, tap kedua berhasil. Menurutmu, pill akhirnya menunjukkan apa, dan kenapa `onSettled` yang mengambil ulang data dari server penting di kasus ini?

@@ -4,6 +4,10 @@ Changes to `docs/SPEC.md` after approval. Newest first.
 
 ## 2026-11-20 · S3 core UI
 
+### D21: `/today` returns today's saved review
+- **Now:** `GET /today` adds `review: { mode, sessions_done, tomorrow_target, note } | null` for today's date.
+- **Why:** "Edit" on Today reopens the evening check-in. Without the saved review the form started blank, and saving it overwrote the real review with defaults. The form now starts from the saved values and sends the saved `note` back.
+
 ### D20: `GET /api/off` returns the open Off mode period
 - **Now:** `GET /off` → `{ period: { id, start_date, end_date, reason, … } | null }`, the period with no end date.
 - **Why:** Settings needs to know whether Off mode is on. `/today.is_off` is also true when the evening review chose mode `off` (D6), which is not Off mode, so it can't drive the toggle.
