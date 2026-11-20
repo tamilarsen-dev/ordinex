@@ -31,7 +31,7 @@ Auth: Cloudflare Access (+ verify `Cf-Access-Jwt-Assertion` on `/api/*`) · Web 
 
 ## Build plan
 S1 push spike → S2 data + API → S3 core UI → S4 scheduler + stats + Notion import → S5 polish + README deploy guide.
-Current session: **S1** (update this line when moving on).
+Current session: **S2** (update this line when moving on).
 
 ## Working style
 - Plan before coding; keep diffs small; run tests and typecheck before saying a step is done.
