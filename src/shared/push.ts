@@ -20,5 +20,7 @@ export const pushPayload = z.object({
   tag: z.string().optional(),
   actions: z.array(z.object({ action: notificationAction, title: z.string() })).default([]),
   url: z.string().default("/"),
+  /** Set on routine pushes: what a Full/Minimum tap checks in (D12). */
+  checkin: z.object({ routine_id: z.string(), date: z.string() }).optional(),
 });
 export type PushPayload = z.input<typeof pushPayload>;

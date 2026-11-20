@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   guessDeviceLabel,
-  listSpikeActions,
+  listTodayRoutines,
   pushState,
   resyncDevice,
   sendTestPush,
   subscribeDevice,
   unsubscribeDevice,
   type PushState,
-  type SpikeActionRow,
+  type TodayRoutine,
 } from "../lib/push";
 
 const STATE_TEXT: Record<PushState, string> = {
@@ -24,23 +24,24 @@ const secondary = "rounded-lg border border-neutral-300 px-4 py-2 text-sm disabl
 
 export default function Spike() {
   const [state, setState] = useState<PushState | null>(null);
-  const [actions, setActions] = useState<SpikeActionRow[]>([]);
+  const [routines, setRoutines] = useState<TodayRoutine[]>([]);
+  const [routineId, setRoutineId] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     setState(await pushState());
-    setActions(await listSpikeActions().catch(() => []));
+    setRoutines(await listTodayRoutines().catch(() => []));
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       await resyncDevice(guessDeviceLabel()).catch(() => undefined);
-      const [nextState, nextActions] = await Promise.all([pushState(), listSpikeActions().catch(() => [])]);
+      const [nextState, nextRoutines] = await Promise.all([pushState(), listTodayRoutines().catch(() => [])]);
       if (cancelled) return;
       setState(nextState);
-      setActions(nextActions);
+      setRoutines(nextRoutines);
     })();
     return () => {
       cancelled = true;
@@ -64,7 +65,7 @@ export default function Spike() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 p-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">ORDINEX</h1>
-        <p className="text-sm text-neutral-500">Push spike: prove a notification button can write to the database.</p>
+        <p className="text-sm text-neutral-500">Push check: send a test notification and check in from its buttons.</p>
       </header>
 
       <section className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
@@ -97,12 +98,25 @@ export default function Spike() {
               Enable notifications
             </button>
           )}
+          <select
+            className={secondary}
+            value={routineId}
+            onChange={(e) => setRoutineId(e.target.value)}
+            aria-label="Test notification for"
+          >
+            <option value="">Plain test</option>
+            {routines.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
           <button
             className={primary}
             disabled={busy || state !== "on"}
             onClick={() =>
               run(async () => {
-                const r = await sendTestPush();
+                const r = await sendTestPush(routineId || undefined);
                 return `Sent ${r.sent} · removed ${r.removed} · failed ${r.failed}`;
               })
             }
@@ -115,21 +129,19 @@ export default function Spike() {
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium">Recorded taps</h2>
+          <h2 className="text-sm font-medium">Today's check-ins</h2>
           <button className="text-sm text-neutral-500 underline" onClick={() => void refresh()}>
             Refresh
           </button>
         </div>
-        {actions.length === 0 ? (
-          <p className="text-sm text-neutral-500">None yet. Send a test and tap Full on the notification.</p>
+        {routines.length === 0 ? (
+          <p className="text-sm text-neutral-500">No routines scheduled today.</p>
         ) : (
           <ul className="divide-y divide-neutral-200 text-sm dark:divide-neutral-800">
-            {actions.map((a) => (
-              <li key={a.id} className="flex justify-between py-2">
-                <span className="capitalize">{a.action}</span>
-                <time className="text-neutral-500" dateTime={a.created_at}>
-                  {new Date(a.created_at).toLocaleString()}
-                </time>
+            {routines.map((r) => (
+              <li key={r.id} className="flex justify-between py-2">
+                <span>{r.name}</span>
+                <span className="text-neutral-500 capitalize">{r.checkin ?? "—"}</span>
               </li>
             ))}
           </ul>

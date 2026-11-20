@@ -105,7 +105,7 @@ All tables have `id` (text, ULID) and `created_at` / `updated_at` (UTC ISO strin
 ### 4.2 Tables
 
 ```text
-settings            (single row)
+settings            (single row, id = 1; created at onboarding, D5)
   name               text       "gameBoy"
   timezone           text       "Asia/Jakarta"
   day_end            text       "03:00"
@@ -275,12 +275,12 @@ Android Chrome supports notification actions; other platforms fall back to openi
 | GET/POST | `/sessions`, PATCH/DELETE `/sessions/:id` | manage sessions |
 | GET/PUT | `/plan` | active plan with weeks |
 | GET | `/today` | everything the Today screen needs in one call |
-| PUT | `/checkins` | upsert `{date, routine_id, value, source}` |
-| PUT | `/reviews/:date` | upsert evening check-in |
+| PUT | `/checkins` | upsert `{date?, routine_id, value, source}`; `date` defaults to today, future dates rejected (D9) |
+| PUT | `/reviews/:date` | upsert evening check-in; also writes `review` check-ins for finished sessions (D11) |
 | GET | `/stats?days=90` | heatmap + consistency |
 | POST/DELETE | `/off` | start / end Off mode |
 | POST/DELETE | `/push/subscriptions` | register / remove device |
-| POST | `/push/test` | send a test notification |
+| POST | `/push/test` | send a test notification; optional `{ routine_id }` sends a routine push with Full/Minimum (D12) |
 | GET | `/export.csv` | full export |
 
 `date` is always the local date string. The server never trusts the client's clock for "today"; it computes it from `settings.timezone` and `day_end`.
@@ -346,7 +346,7 @@ ORDINEX/
 | **S1 · Push spike** | Prove the riskiest part first: Worker + D1 + Access + PWA + Web Push + one action button | A test push arrives on the owner's Android and the **Full** button writes a row to D1 |
 | **S2 · Data + API** | Schema, migrations, all endpoints, date rules, tests for timezone edge cases | `npm test` green; endpoints usable via curl |
 | **S3 · Core UI** | Onboarding, Today, Evening check-in, Routines, Settings | Owner completes a full evening check-in on the phone |
-| **S4 · Scheduler + stats** | Dispatcher, bundling, quiet hours, caps, nudge; heatmap; export; Notion import script | One full day runs with real reminders |
+| **S4 · Scheduler + stats** | Dispatcher, bundling, quiet hours, caps, nudge; heatmap UI; export UI; Notion import script (stats/export endpoints land in S2, D10) | One full day runs with real reminders |
 | **S5 · Polish** | Visual pass, motion, empty states, README deploy guide | Owner uses it 7 days straight |
 
 If S1 fails (no Workers-compatible Web Push), fallback: implement VAPID + `aes128gcm` encryption directly with WebCrypto.

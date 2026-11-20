@@ -2,7 +2,7 @@
 import { clientsClaim } from "workbox-core";
 import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching";
 import { pushPayload } from "../shared/push";
-import { recordAction } from "./sw-actions";
+import { recordCheckin, type CheckinTarget } from "./sw-actions";
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -21,7 +21,9 @@ self.addEventListener("push", (event) => {
     // Not JSON: fall back to a generic notification below.
   }
   const parsed = pushPayload.safeParse(data);
-  const payload = parsed.success ? parsed.data : { title: "ORDINEX", body: "", actions: [], url: "/", tag: undefined };
+  const payload = parsed.success
+    ? parsed.data
+    : { title: "ORDINEX", body: "", actions: [], url: "/", tag: undefined, checkin: undefined };
 
   // `actions` is supported on Android Chrome; other platforms ignore it.
   const options: NotificationOptions & { actions?: { action: string; title: string }[] } = {
@@ -29,7 +31,7 @@ self.addEventListener("push", (event) => {
     tag: payload.tag,
     icon: ICON,
     badge: ICON,
-    data: { url: payload.url },
+    data: { url: payload.url, checkin: payload.checkin },
     actions: payload.actions,
   };
   event.waitUntil(self.registration.showNotification(payload.title, options));
@@ -48,12 +50,15 @@ async function openApp(url: string) {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data as { url?: string } | null)?.url ?? "/";
+  const data = event.notification.data as { url?: string; checkin?: CheckinTarget } | null;
+  const url = data?.url ?? "/";
+  const checkin = data?.checkin;
 
-  if (event.action === "full" || event.action === "minimum") {
+  // A Full/Minimum tap without a check-in target (old notification) just opens the app.
+  if ((event.action === "full" || event.action === "minimum") && checkin) {
     const action = event.action;
     event.waitUntil(
-      recordAction(action).then((text) =>
+      recordCheckin(action, checkin).then((text) =>
         self.registration.showNotification(text.title, {
           body: text.body,
           tag: "ordinex-action-result",

@@ -65,14 +65,19 @@ export async function unsubscribeDevice(): Promise<void> {
 
 export type TestPushResult = { sent: number; removed: number; failed: number };
 
-export async function sendTestPush(): Promise<TestPushResult> {
-  return (await api("/push/test", { method: "POST" })).json() as Promise<TestPushResult>;
+/** Without a routine: a plain test push. With one: a routine push with Full/Minimum for today. */
+export async function sendTestPush(routineId?: string): Promise<TestPushResult> {
+  const init: RequestInit = { method: "POST" };
+  if (routineId) init.body = JSON.stringify({ routine_id: routineId });
+  return (await api("/push/test", init)).json() as Promise<TestPushResult>;
 }
 
-export type SpikeActionRow = { id: string; action: "full" | "minimum"; created_at: string };
+export type TodayRoutine = { id: string; name: string; checkin: string | null };
 
-export async function listSpikeActions(): Promise<SpikeActionRow[]> {
-  return (await api("/spike/actions")).json() as Promise<SpikeActionRow[]>;
+/** Today's scheduled routines with their check-in, or [] before onboarding. */
+export async function listTodayRoutines(): Promise<TodayRoutine[]> {
+  const res = await api("/today");
+  return ((await res.json()) as { routines: TodayRoutine[] }).routines;
 }
 
 /** A readable default label, e.g. "Android Chrome". */
