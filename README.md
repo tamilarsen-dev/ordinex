@@ -6,7 +6,12 @@ A personal operating system for your days: habits, evening check-ins, and remind
 - Runs on Cloudflare Workers + D1, free tier
 - Built around the four laws of behaviour change: obvious, attractive, easy, satisfying
 
-> Status: specification phase. See [`docs/SPEC.md`](docs/SPEC.md).
+> Status: building the MVP (session S1 of 5). See:
+> - [`docs/PANDUAN.md`](docs/PANDUAN.md): full walkthrough for the owner (Indonesian)
+> - [`docs/SPEC.md`](docs/SPEC.md): what ORDINEX does
+> - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): tech stack, why each piece, how it connects
+> - [`docs/SESSIONS.md`](docs/SESSIONS.md): what each build session did
+> - [`docs/DECISIONS.md`](docs/DECISIONS.md): changes to the spec
 
 ## Self-hosting
 

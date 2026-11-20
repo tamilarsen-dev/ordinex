@@ -6,7 +6,7 @@ Single-user personal OS web app (PWA): habits, evening check-ins, push reminders
 ## Roles
 - Claude writes the code. The owner (gameBoy) learns the concepts, runs deploys, and pushes to GitHub.
 - After each session, add a short concept note to `docs/CONCEPTS.md`: concept → why → how it shows up in our code → one question for the owner. Written in Indonesian.
-- Talk to the owner in Indonesian. All code, comments, UI text, and docs (except CONCEPTS.md) in English.
+- Talk to the owner in Indonesian. All code, comments, UI text, and docs (except CONCEPTS.md and PANDUAN.md, which are learning docs for the owner) in English.
 
 ## Git rules
 - Never `git push`. Never run `wrangler deploy` unless asked; give the command instead.
@@ -31,7 +31,7 @@ Auth: Cloudflare Access (+ verify `Cf-Access-Jwt-Assertion` on `/api/*`) · Web 
 
 ## Build plan
 S1 push spike → S2 data + API → S3 core UI → S4 scheduler + stats + Notion import → S5 polish + README deploy guide.
-Current session: **S1** (update this line when moving on).
+Current session: **S2** (update this line when moving on).
 
 ## Working style
 - Plan before coding; keep diffs small; run tests and typecheck before saying a step is done.

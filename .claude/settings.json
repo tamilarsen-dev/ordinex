@@ -7,6 +7,8 @@
       "Bash(npm test*)",
       "Bash(npm run typecheck)",
       "Bash(npm run lint*)",
+      "Bash(npm run build)",
+      "Bash(npm run db:generate)",
       "Bash(npm run db:migrate:local)",
       "Bash(npx wrangler d1 execute * --local *)",
       "Bash(git status)",
@@ -16,10 +18,26 @@
     "deny": [
       "Bash(git push*)",
       "Bash(npx wrangler deploy*)",
+      "Bash(wrangler deploy*)",
       "Bash(npm run deploy*)",
+      "Bash(npx wrangler secret*)",
+      "Bash(wrangler secret*)",
+      "Bash(npx wrangler d1 * --remote*)",
+      "Bash(wrangler d1 * --remote*)",
       "Bash(npm run db:migrate:remote)",
+      "Bash(cat .dev.vars*)",
+      "Bash(cat ./.dev.vars*)",
+      "Bash(cat .env*)",
       "Read(./.dev.vars)",
-      "Read(./.env)"
+      "Read(./.env)",
+      "mcp__github__push_files",
+      "mcp__github__create_or_update_file",
+      "mcp__github__delete_file",
+      "mcp__github__merge_pull_request",
+      "mcp__github__create_branch",
+      "mcp__github__create_repository",
+      "mcp__github__fork_repository",
+      "mcp__github__update_pull_request_branch"
     ]
   }
 }

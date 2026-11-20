@@ -6,3 +6,8 @@ dist/
 *.log
 .DS_Store
 coverage/
+
+# Local tooling (not part of the app)
+.mcp.json
+install.ps1
+.superpowers/
