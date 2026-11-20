@@ -42,6 +42,15 @@ describe("Off mode", () => {
   it("DELETE with nothing open → 204", async () => {
     expect((await call("DELETE", "/off")).status).toBe(204);
   });
+
+  it("GET /off returns the open period, or null", async () => {
+    expect(await json(call("GET", "/off"))).toEqual({ period: null });
+    await call("POST", "/off", { reason: "sick" });
+    const body = await json<{ period: { start_date: string; end_date: null; reason: string } }>(call("GET", "/off"));
+    expect(body.period).toMatchObject({ start_date: "2026-11-20", end_date: null, reason: "sick" });
+    await call("DELETE", "/off", undefined, { now: new Date("2026-11-23T05:00:00Z") });
+    expect(await json(call("GET", "/off"))).toEqual({ period: null });
+  });
 });
 
 describe("PUT /reviews/:date", () => {

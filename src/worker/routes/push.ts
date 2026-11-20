@@ -53,6 +53,21 @@ export function pushRoutes(deps: Deps) {
       return c.json({ key });
     })
 
+    .get("/subscriptions", async (c) => {
+      // Keys stay on the server; the endpoint lets the app recognise its own device.
+      const rows = await getDb(c.env)
+        .select({
+          id: pushSubscriptions.id,
+          endpoint: pushSubscriptions.endpoint,
+          device_label: pushSubscriptions.deviceLabel,
+          last_ok_at: pushSubscriptions.lastOkAt,
+          created_at: pushSubscriptions.createdAt,
+        })
+        .from(pushSubscriptions)
+        .orderBy(pushSubscriptions.createdAt);
+      return c.json(rows);
+    })
+
     .post("/subscriptions", zValidator("json", subscriptionInput), async (c) => {
       const input = c.req.valid("json");
       const now = new Date().toISOString();

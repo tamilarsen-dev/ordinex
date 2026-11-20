@@ -3,12 +3,14 @@ import { call, createRoutine, createSession, json, onboard, resetDb } from "./he
 
 type Today = {
   date: string;
+  time: string;
   weekday: number;
   name: string;
   identity: string;
   is_off: boolean;
   checkin_open: boolean;
   review_done: boolean;
+  review: { mode: string; sessions_done: string[]; tomorrow_target: string | null; note: string | null } | null;
   tomorrow_target: string | null;
   plan_week: { week_no: number; title: string; topics: string[] } | null;
   minimum_text: string;
@@ -89,6 +91,14 @@ describe("GET /today", () => {
       expect((await today()).review_done).toBe(true);
     });
 
+    it("review is today's saved review, so editing the check-in starts from it (D21)", async () => {
+      expect((await today()).review).toBeNull();
+      const s = await createSession("Main");
+      await call("PUT", "/reviews/2026-11-19", { mode: "off", sessions_done: [], tomorrow_target: "old" });
+      await call("PUT", "/reviews/2026-11-20", { mode: "minimum", sessions_done: [s], tomorrow_target: "trees", note: "tired" });
+      expect((await today()).review).toEqual({ mode: "minimum", sessions_done: [s], tomorrow_target: "trees", note: "tired" });
+    });
+
     it("plan_week shows the current week of the active plan", async () => {
       await call("PUT", "/plan", {
         name: "Prep",
@@ -117,6 +127,11 @@ describe("GET /today", () => {
       await createRoutine({ name: "Missed" }, { now: EARLIER });
       await call("PUT", "/reviews/2026-11-19", { mode: "off", sessions_done: [] });
       expect((await today()).missed_yesterday).toEqual([]);
+    });
+
+    it("returns the local wall-clock time for time-based copy", async () => {
+      expect((await today()).time).toBe("12:00");
+      expect((await today(new Date("2026-11-20T18:00:00Z"))).time).toBe("01:00");
     });
 
     it("follows a timezone change immediately", async () => {

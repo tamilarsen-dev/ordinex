@@ -11,3 +11,4 @@ coverage/
 .mcp.json
 install.ps1
 .superpowers/
+.playwright-mcp/

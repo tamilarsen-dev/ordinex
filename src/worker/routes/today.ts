@@ -40,14 +40,25 @@ export function todayRoutes(deps: Deps) {
       .where(eq(checkins.date, today));
     const valueOf = new Map(todays.map((t) => [t.routineId, t.value]));
 
+    const todaysReview = reviews.find((r) => r.date === today);
     return c.json({
       date: today,
+      time,
       weekday: weekdayIndex(today),
       name: s.name,
       identity: s.identity,
       is_off: off.has(today),
       checkin_open: isCheckinOpen(time, s.checkinTime, s.dayEnd),
-      review_done: reviews.some((r) => r.date === today),
+      review_done: !!todaysReview,
+      // D21: editing tonight's check-in starts from what was saved.
+      review: todaysReview
+        ? {
+            mode: todaysReview.mode,
+            sessions_done: todaysReview.sessionsDone,
+            tomorrow_target: todaysReview.tomorrowTarget,
+            note: todaysReview.note,
+          }
+        : null,
       tomorrow_target: reviews.find((r) => r.date === yesterday)?.tomorrowTarget ?? null,
       plan_week: plan?.current ?? null,
       minimum_text: minimumText(scheduled),

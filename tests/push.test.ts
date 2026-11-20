@@ -216,3 +216,17 @@ describe("POST /api/push/test with a routine", () => {
     expect(await res.json()).toEqual({ error: "unknown_routine" });
   });
 });
+
+describe("GET /api/push/subscriptions", () => {
+  it("lists devices without their keys", async () => {
+    const app = createApp();
+    await subscribe(app, "https://push.example/a", "Android Chrome");
+    const res = await app.request("/api/push/subscriptions", {}, bindings);
+    expect(res.status).toBe(200);
+    const list = await res.json<Record<string, unknown>[]>();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ device_label: "Android Chrome", endpoint: "https://push.example/a", last_ok_at: null });
+    expect(list[0]).not.toHaveProperty("p256dh");
+    expect(list[0]).not.toHaveProperty("auth");
+  });
+});

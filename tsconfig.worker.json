@@ -6,5 +6,5 @@
     "types": ["@cloudflare/vitest-plugin/types"]
   },
   "include": ["src/worker", "src/shared", "tests"],
-  "exclude": ["tests/sw-actions.test.ts"]
+  "exclude": ["tests/sw-actions.test.ts", "tests/web-*.test.ts"]
 }

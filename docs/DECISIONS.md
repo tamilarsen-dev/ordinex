@@ -2,6 +2,32 @@
 
 Changes to `docs/SPEC.md` after approval. Newest first.
 
+## 2026-11-20 · S3 core UI
+
+### D21: `/today` returns today's saved review
+- **Now:** `GET /today` adds `review: { mode, sessions_done, tomorrow_target, note } | null` for today's date.
+- **Why:** "Edit" on Today reopens the evening check-in. Without the saved review the form started blank, and saving it overwrote the real review with defaults. The form now starts from the saved values and sends the saved `note` back.
+
+### D20: `GET /api/off` returns the open Off mode period
+- **Now:** `GET /off` → `{ period: { id, start_date, end_date, reason, … } | null }`, the period with no end date.
+- **Why:** Settings needs to know whether Off mode is on. `/today.is_off` is also true when the evening review chose mode `off` (D6), which is not Off mode, so it can't drive the toggle.
+
+### D15: A simple Plan screen ships in S3
+- **Why:** §11 gives S3 no Plan screen, but Today shows the plan week and the check-in offers its topics. Plan = name, start date, weeks (title + comma-separated topics); weeks are numbered by position. Stats UI stays in S4.
+
+### D16: Onboarding creates one session, "Main"
+- **Why:** evening step 1 asks which sessions are done; onboarding made none. Only created if no session exists, so a retried onboarding doesn't duplicate it. Sessions are managed on the Routines screen.
+
+### D17: Font and colours decided in S3 (was S5)
+- **Now:** Plus Jakarta Sans Variable; tokens `paper`, `surface`, `line`, `ink`, `muted`, `act` (green), `sun` (completion only), light and dark. Details in the S3 plan.
+- **Why:** S3 builds every screen; deciding later would mean restyling all of them.
+
+### D18: `/today` returns the local `time`
+- **Why:** the greeting needs the time of day, and the client must never read its own clock (§4.1).
+
+### D19: Device list endpoint; the S1 test page is gone
+- **Now:** `GET /push/subscriptions` → `{ id, endpoint, device_label, last_ok_at, created_at }[]`, never the keys. Enable notifications, send test and the device list live in Settings.
+
 ## 2026-11-20 · S2 final review follow-up
 
 ### D13: Past days use the current timezone when deciding if a routine existed
