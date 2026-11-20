@@ -17,7 +17,7 @@ Terakhir diperbarui: 2026-11-20, setelah S1 berhasil di HP.
 | Kamu siapa | Baca bagian |
 | --- | --- |
 | **Baru lihat / bukan programmer** | [A](#a-versi-2-menit-tanpa-istilah-teknis), [B](#b-kalau-ditanya-orang), lalu 1, 2, 3, 7, 14. Istilah yang asing ada di 16. |
-| **Owner yang sedang belajar** | Semuanya, dari atas. Bagian 8–12 boleh dibaca belakangan, sebagai referensi. |
+| **Owner yang sedang belajar** | Semuanya, dari atas. Bagian 8–12 boleh dibaca belakangan, sebagai referensi. Bagian 17 menjelaskan Claude Code. |
 | **Developer** | Langsung ke 4–13, atau baca `ARCHITECTURE.md`. |
 
 Tanda **🔧 Referensi teknis** di awal sebuah bagian berarti bagian itu boleh dilewati oleh pembaca awam.
@@ -45,6 +45,7 @@ Tanda **🔧 Referensi teknis** di awal sebuah bagian berarti bagian itu boleh d
 14. [Hasil tesmu di HP, dijelaskan](#14-hasil-tesmu-di-hp-dijelaskan)
 15. [Pelajaran dari error hari ini](#15-pelajaran-dari-error-hari-ini)
 16. [Kamus istilah](#16-kamus-istilah)
+17. [Claude Code: alat yang membangun semua ini](#17-claude-code-alat-yang-membangun-semua-ini)
 
 ---
 
@@ -673,3 +674,146 @@ Jawaban keduanya akan menunjukkan apakah masalahnya di tombol, di API, atau di t
 | **Worker** | Kode server kita yang dijalankan Cloudflare. |
 | **Wrangler** | CLI resmi Cloudflare. |
 | **Zero Trust** | Nama produk Cloudflare yang berisi Access (login). |
+
+---
+
+## 17. Claude Code: alat yang membangun semua ini
+
+> 👤 **Untuk owner.** Penjelasan tentang alat yang kita pakai untuk bekerja, bukan tentang ORDINEX.
+
+### Claude Code itu apa?
+
+**Claude Code** adalah AI (Claude) yang bekerja **langsung di komputermu** lewat terminal. Bedanya dengan chat AI biasa:
+
+| Chat AI biasa | Claude Code |
+| --- | --- |
+| Kamu menyalin kode dari chat ke file sendiri | Claude membaca dan menulis file di proyekmu langsung |
+| Kamu menjalankan perintah dan menempelkan hasilnya kembali | Claude menjalankan perintah sendiri (`npm test`, `git commit`) dan membaca hasilnya |
+| AI menebak apakah kodenya jalan | Claude menjalankan tes, melihat yang gagal, memperbaiki, lalu menjalankan ulang |
+
+Semua aksinya terlihat di layar. Aksi yang berisiko akan **meminta izinmu dulu**, atau sudah diblokir sama sekali oleh aturan proyek.
+
+### Kenapa hasilnya bisa jalan?
+
+Bukan karena AI-nya "pintar menebak". Ada umpan balik yang nyata:
+
+1. **Claude bisa memeriksa hasil kerjanya sendiri.** Tes otomatis, typecheck, dan lint memberi jawaban objektif: lulus atau gagal. Contohnya hari ini: tes menangkap bahwa library pushforge memakai format enkripsi yang salah.
+2. **Claude membaca dokumentasi terbaru** lewat Context7 (lihat di bawah), bukan hanya mengandalkan ingatan. Contohnya: paket tes Cloudflare ternyata sudah ganti nama, dan itu ketahuan dari dokumentasi.
+3. **Ada rencana tertulis** (`docs/superpowers/plans/…`) dan aturan proyek (`CLAUDE.md`), jadi pekerjaannya terarah.
+4. **Kamu tetap memegang kendali** atas semua hal yang keluar ke internet: push dan deploy.
+
+### File-file yang mengatur Claude Code di proyek ini
+
+| File | Isinya | Analogi |
+| --- | --- | --- |
+| `CLAUDE.md` | Aturan proyek yang dibaca Claude di **setiap** sesi: bahasa, aturan git, stack yang sudah diputuskan, aturan waktu, sesi saat ini | Buku pegangan karyawan |
+| `.claude/settings.json` | Daftar izin: perintah yang boleh dijalankan tanpa bertanya (`npm test`, `git status`) dan yang **dilarang** (`git push`, `wrangler deploy`, membaca `.dev.vars`, tool GitHub yang bisa menulis) | Kartu akses gedung |
+| `.claude/settings.local.json` | Setting pribadimu untuk proyek ini (tidak masuk Git) | Laci pribadi |
+| `~/.claude/settings.json` | Setting global untuk semua proyek: plugin yang aktif, hook | Aturan perusahaan |
+| `~/.claude/rules/context7.md` | Aturan global: "selalu cek dokumentasi terbaru lewat Context7" | Memo dari atasan |
+| `.mcp.json` | Daftar MCP server khusus proyek ini (GitHub, Playwright) | Daftar alat di meja kerja |
+
+### MCP: memberi Claude "tangan" ke layanan lain
+
+**MCP (Model Context Protocol)** adalah cara standar untuk menyambungkan Claude ke alat atau layanan di luar komputermu. Satu **MCP server** = satu sambungan yang menambah beberapa **tool** baru untuk Claude. Ibaratnya colokan: Claude-nya sama, alatnya bisa diganti-ganti.
+
+| MCP server | Fungsinya | Dipakai hari ini? | Dipasang di |
+| --- | --- | --- | --- |
+| **context7** | Mengambil dokumentasi **terbaru** dari ribuan library (Cloudflare, Vite, Hono, dll.) | ✅ Ya. Dipakai untuk config Cloudflare Workers, vite-plugin-pwa, vitest-plugin, dan validasi JWT Access. | Global (`~/.claude.json`) |
+| **playwright** | Mengendalikan browser Chrome sungguhan: buka halaman, klik tombol, jalankan kode di halaman | ✅ Ya. Dipakai untuk uji end-to-end lokal: langganan FCM asli, kirim push, notifikasi muncul, tap Full disimulasikan. | Proyek (`.mcp.json`) |
+| **codebase-memory-mcp** | Membuat "peta" kode (fungsi apa memanggil apa) supaya pencarian di proyek besar lebih cepat; dipasang bersama **hook** yang menambah konteks setiap kali Claude mencari atau membaca file | ⚪ Hampir tidak. Proyek kita masih kecil. | Global |
+| **github** | Membaca dan mengelola repo GitHub (issue, PR) lewat Docker | ⚪ Tidak. Tool yang bisa **menulis** (push file, merge, buat branch) sudah kita **blokir** supaya aturan "hanya owner yang push" tidak bisa diakali. | Proyek (`.mcp.json`) |
+| **cloudflare** | Membaca dan mengelola akun Cloudflare-mu (login OAuth saat pertama dipakai) | ⚪ Belum. Baru terpasang bersama plugin Cloudflare. | Plugin |
+| **claude.ai connectors** (Gmail, Drive, Calendar, Notion, Sheets, Docs, Artifacts) | Sambungan dari akun claude.ai-mu | ⚪ Tidak. Tidak relevan untuk ORDINEX. | Akun claude.ai |
+
+Ketik `/mcp` di Claude Code untuk melihat status semua MCP server.
+
+### Skill: buku resep yang dibuka saat dibutuhkan
+
+**Skill** adalah instruksi siap pakai untuk satu jenis pekerjaan. Contohnya "cara menulis rencana kerja yang baik" atau "cara melakukan TDD". Claude membuka skill saat pekerjaannya cocok, lalu mengikuti langkah-langkahnya. Hasilnya, kualitas kerja lebih konsisten daripada kalau Claude mengandalkan kebiasaan sendiri.
+
+Skill yang **dipakai hari ini**:
+
+| Skill | Dari plugin | Apa yang dilakukannya hari ini |
+| --- | --- | --- |
+| `writing-plans` | superpowers | Membuat rencana S1: 7 task, file yang terlibat, tes untuk setiap task, dan bagian "Review Focus" (risiko yang harus diwaspadai) |
+| `executing-plans` | superpowers | Menjalankan rencana task demi task, dengan **ledger** (catatan progres di `.superpowers/`) supaya tidak ada yang terlewat atau dikerjakan dua kali |
+| `test-driven-development` | superpowers | Memaksa urutan: tulis tes → lihat gagal → tulis kode → lihat lulus. Inilah yang menangkap bug pushforge. |
+
+Skill yang **tersedia untuk nanti**:
+
+| Skill | Dari plugin | Kapan berguna |
+| --- | --- | --- |
+| `frontend-design` | frontend-design | **S3/S5**: desain tampilan yang tidak terlihat generik atau "AI banget" |
+| `brainstorming` | superpowers | Saat merancang fitur baru yang belum jelas bentuknya |
+| `systematic-debugging` | superpowers | Saat ada bug, misalnya kasus tombol Minimum. Cari penyebab dulu, baru perbaiki. |
+| `requesting-code-review` / `/code-review` | superpowers / bawaan | Review kode sebelum merge |
+| `workers-best-practices`, `cloudflare`, `web-perf`, dll. | cloudflare | Praktik terbaik Workers/D1 dari Cloudflare sendiri (aktif setelah restart) |
+| `claude-security` / `/security-review` | claude-security / bawaan | Memindai kerentanan keamanan di kode |
+| `modern-web-guidance` | modern-web-guidance | Praktik web terbaru dari tim Google Chrome (PWA, performa, aksesibilitas) |
+| `context7-mcp` | (skill user) | Petunjuk cara memakai Context7 |
+| `codebase-memory` | (skill user) | Petunjuk cara memakai codebase-memory-mcp |
+
+Kamu juga bisa memanggil skill secara langsung dengan mengetik `/nama-skill`.
+
+### Plugin dan hook
+
+**Plugin** adalah paket berisi skill, MCP server, dan/atau hook, yang dipasang sekali jalan dari "marketplace". Plugin yang terpasang (semuanya dari marketplace resmi `anthropics/claude-plugins-official`):
+
+| Plugin | Isinya |
+| --- | --- |
+| **superpowers** | Skill alur kerja: brainstorming, rencana, TDD, debugging, code review |
+| **frontend-design** | Skill desain tampilan |
+| **security-guidance** | Hook yang memberi peringatan keamanan saat Claude mengedit kode, plus review keamanan otomatis |
+| **cloudflare** | Skill Cloudflare + MCP server Cloudflare |
+| **claude-security** | Pemindaian kerentanan mendalam (`/claude-security`) |
+| **modern-web-guidance** | Skill praktik web modern |
+
+**Hook** adalah perintah yang **berjalan otomatis** saat sesuatu terjadi, misalnya "setiap kali Claude menjalankan Bash" atau "setiap kali sesi dimulai". Hook yang aktif sekarang:
+- **codebase-memory-mcp**: menambah konteks setiap kali Claude mencari atau membaca file. Hook ini dibuat supaya tidak pernah memblokir.
+- **claude-security**: menampilkan banner dan saran pemindaian.
+- **security-guidance**: memeriksa pola berbahaya saat kode diedit.
+
+Ketik `/plugin` untuk melihat dan mengatur plugin.
+
+### Apa saja yang kita pasang atau ubah hari ini
+
+| Yang dilakukan | Kenapa |
+| --- | --- |
+| Memasang plugin **cloudflare**, **claude-security**, **modern-web-guidance** | Kamu minta skill backend, test, dan keamanan; ketiganya yang relevan dengan stack kita |
+| Menambah daftar **deny** di `.claude/settings.json` | Supaya aku tidak bisa push, deploy, mengubah secret, membaca `.dev.vars`, atau menulis ke GitHub lewat MCP |
+| Mengunci versi Playwright MCP dan image GitHub MCP di `.mcp.json` | Supaya alat tidak berganti versi diam-diam setiap kali dijalankan |
+| Menghapus `install.ps1` dan mengabaikan `.mcp.json` di Git | `install.ps1` adalah installer codebase-memory yang tertinggal; `.mcp.json` adalah setting alat pribadi |
+
+Yang masih perlu kamu lakukan: **restart Claude Code** supaya plugin baru aktif, dan sebaiknya **buat API key Context7 yang baru**, karena key lama sempat tampil di output sesi ini.
+
+### Kenapa pemakaiannya terasa hemat?
+
+Sesi ini berjalan sekitar **2 jam 15 menit** (sekitar pukul 12.15–14.30), termasuk deploy dan tes di HP. Model yang menjalankan sesi ini adalah **Claude Opus 5.5**, bukan Sonnet. Aku **tidak bisa melihat** angka "daily usage"-mu, dan aku juga tidak tahu persis bagaimana batas pemakaian dihitung untuk tiap produk (Claude Code dibandingkan aplikasi desktop atau web). Tapi ada beberapa hal yang memang membuat Claude Code cenderung hemat untuk pekerjaan seperti ini:
+
+1. **Prompt caching.** Setiap kali Claude merespons, seluruh percakapan dikirim ulang. Bagian yang sama dengan sebelumnya diambil dari cache, dan itu jauh lebih murah daripada memproses ulang dari awal. Claude Code memakai cache ini secara konsisten sepanjang sesi.
+2. **Konteks yang masuk hanya yang perlu.** Claude membaca file dan output perintah secukupnya. Di chat biasa, kamu sering menempelkan file atau log utuh, dan semuanya ikut diproses di setiap balasan berikutnya.
+3. **Tidak memakai subagent.** Subagent adalah "Claude tambahan" yang mulai dari nol dan membaca ulang proyek. Hari ini semua dikerjakan dalam satu sesi, dengan satu review di akhir yang dikerjakan sendiri.
+4. **Output panjang tidak ditampilkan penuh.** Hasil tes dan build disimpan ke file, lalu hanya baris penting yang dibaca (misalnya `grep -E 'failed|passed'`).
+5. **Hanya membaca bagian yang perlu.** Dari SPEC hanya bagian §3, §4, §6, dan §11 yang dibaca, sesuai instruksi CLAUDE.md.
+6. **Rencana dulu, baru kode.** Lebih sedikit coba-coba dan kerja ulang.
+
+Cara melihat pemakaian: ketik `/usage` (atau `/status`) di Claude Code. `/context` menunjukkan seberapa penuh "ingatan" percakapan saat ini, dan `/model` menunjukkan atau mengganti model.
+
+### Perintah Claude Code yang berguna
+
+| Perintah / tombol | Fungsi |
+| --- | --- |
+| `! perintah` | Menjalankan perintah terminal dari prompt; hasilnya langsung terlihat oleh Claude (misalnya `! npx wrangler secret list`) |
+| `Esc` | Menghentikan Claude di tengah pekerjaan |
+| `Shift+Tab` | Mengganti mode izin (misalnya mode rencana: Claude hanya merencanakan, tidak mengubah file) |
+| `/help` | Daftar semua perintah |
+| `/model` | Melihat atau mengganti model |
+| `/mcp` | Status MCP server |
+| `/plugin` | Mengatur plugin |
+| `/clear` | Memulai percakapan baru (ingatan percakapan dihapus; file dan CLAUDE.md tetap) |
+| `/compact` | Meringkas percakapan panjang supaya hemat |
+| `/context` | Melihat seberapa penuh konteks |
+| `/code-review`, `/security-review` | Review kode atau keamanan perubahan saat ini |
+
+**Tip untuk sesi berikutnya:** mulai dengan `/clear`, lalu bilang misalnya "Mulai S2, sesuai SPEC". `CLAUDE.md`, `SESSIONS.md`, dan `DECISIONS.md` sudah menyimpan semua konteks penting, jadi percakapan baru tidak kehilangan apa pun dan lebih hemat daripada melanjutkan percakapan yang sudah sangat panjang.
