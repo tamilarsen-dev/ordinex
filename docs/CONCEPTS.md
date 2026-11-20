@@ -150,3 +150,22 @@ Di Today, kamu tap **Read** dua kali dengan cepat saat sinyal jelek: tap pertama
 
 ### Pertanyaanmu
 Kenapa di halaman Log, tanggal yang lebih dulu disimpan di server (urutan lama → baru), tapi tabel menampilkannya terbalik (baru → lama)? Di mana sebaiknya pembalikan urutan itu dilakukan, dan kenapa?
+
+## S4 · Scheduler + import Notion (2026-11-20)
+
+### 1. Cron = server yang bangun sendiri
+- **Konsep:** cron menjalankan kode sesuai jadwal tanpa ada yang membuka aplikasi. Di Cloudflare, Worker punya handler `scheduled()` yang dipanggil tiap 5 menit.
+- **Kenapa:** reminder harus tetap terkirim walaupun HP dan laptop sedang tertutup.
+- **Di kode kita:** `wrangler.jsonc` (`triggers.crons`) → `scheduled()` di `src/worker/index.ts` → `src/worker/domain/dispatch.ts`.
+
+### 2. Idempotensi: "klaim dulu, baru kirim"
+- **Konsep:** operasi idempoten aman dijalankan berkali-kali, karena hasilnya tetap sama. Caranya: tulis dulu baris unik di database. Kalau baris itu sudah ada, berarti sudah dikerjakan.
+- **Kenapa:** cron bisa telat, dobel, atau jalan bersamaan. Tanpa kunci unik, satu reminder bisa terkirim dua kali.
+- **Di kode kita:** dispatcher menyisipkan baris `notification_log` dengan `UNIQUE(date, kind, ref_id)` lewat `ON CONFLICT DO NOTHING ... RETURNING`, dan hanya mengirim baris yang berhasil diklaim (D24). Script import Notion memakai pola yang sama, jadi dijalankan dua kali pun aman (D26).
+
+### 3. Import data = transformasi, bukan salin mentah
+- **Konsep:** data lama jarang punya bentuk yang sama dengan sistem baru, jadi perlu dipetakan (mapping), misalnya "Penuh" → `full`. Yang tidak bisa dipetakan dengan pasti dilaporkan, bukan ditebak.
+- **Di kode kita:** `src/shared/notion-import.ts` membaca CSV, mencocokkan kolom ke routine berdasarkan nama, lalu menghasilkan SQL. Kamu bisa membaca file SQL itu sebelum menjalankannya. `created_at` routine dimundurkan supaya hari-hari lama ikut dihitung (D8).
+
+### Pertanyaanmu
+Dispatcher mencatat reminder di `notification_log` *sebelum* push dikirim, bukan sesudahnya. Apa yang bisa salah kalau urutannya dibalik (kirim dulu, baru catat), dan apa harga yang kita bayar dengan urutan sekarang?

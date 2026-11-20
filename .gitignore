@@ -12,3 +12,7 @@ coverage/
 install.ps1
 .superpowers/
 .playwright-mcp/
+
+# Notion import: exports and generated SQL hold personal data
+notion-import.sql
+*.notion.csv

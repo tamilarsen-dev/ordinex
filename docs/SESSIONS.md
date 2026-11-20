@@ -303,6 +303,22 @@ No new migrations.
 Cron dispatcher (bundling, quiet hours, caps, nudge), heatmap, consistency, CSV export, Notion import script.
 **Done when:** one full day runs with real reminders.
 
+### Deploy steps (owner)
+
+No new migrations. The cron trigger (every 5 minutes) is in `wrangler.jsonc` and goes live with the deploy.
+
+1. `npm run deploy`.
+2. **Routines**: give each routine a time. **Settings**: check the check-in time, quiet hours, cap and bundle window.
+3. Live with it for one day. At night open **Settings → Recent reminders**: each reminder is sent, skipped (quiet/cap) or failed.
+
+### Notion import (owner, once)
+
+1. In Notion open **Log** → `•••` → **Export** → *Markdown & CSV*. Unzip it and take the CSV whose name ends in `_all.csv`.
+2. Make sure each routine column in Notion (e.g. `English`) has a routine in the app with the same name (case doesn't matter). If a name differs, use `--map`.
+3. `npm run import:notion -- "path/to/Log_all.csv" --map "Olahraga=Workout"`. It prints which columns and days it found, and writes `notion-import.sql` (git-ignored).
+4. Test locally: `npx wrangler d1 execute ordinex --local --file notion-import.sql`, then `npm run dev` → **Log**.
+5. For real: `npx wrangler d1 execute ordinex --remote --file notion-import.sql`. Running it twice is safe; it never overwrites what you already logged in the app.
+
 ## S5 · Polish
 
 Visual pass, motion, empty states, README deploy guide.

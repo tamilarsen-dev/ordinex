@@ -4,6 +4,14 @@ Changes to `docs/SPEC.md` after approval. Newest first.
 
 ## 2026-11-20 · S4 scheduler
 
+### D26: Notion import = CSV export → SQL file → `wrangler d1 execute`
+- **Gap:** §14.3 says "import the Notion Log in S4" with no format.
+- **Now:** `npm run import:notion -- <Log_all.csv>` (`scripts/import-notion.ts`, logic in `src/shared/notion-import.ts`) writes `notion-import.sql`. The owner runs it with `wrangler d1 execute`, locally first. No API endpoint and no Notion token.
+- **Mapping:** one row = one day (`Jenis` empty or `Harian`; weekly and monthly rows are skipped). A routine column is any column whose filled cells are all `Penuh/Minimum/Lewat/Libur` → `full/minimum/missed/off`. It matches a routine **by name**, case-insensitive; `--map "Column=Routine"` renames it. No match → nothing is imported for that column. `Berhasil` + `Energi` become a review note (`mode` is `off` if every cell is `Libur`, otherwise `normal`; `sessions_done` is empty). Formula columns (`Basis`, `Poin`, `Skor`) are ignored: no points.
+- **Safety:** every insert is `ON CONFLICT DO NOTHING`, so app data wins and a second run changes nothing. Empty rows (Notion rows made ahead of time) and dates after today are skipped. Ambiguous dates like `11/15/2026` are reported, not guessed.
+- **Check-in `source`:** imported rows use `app`. Adding an `import` value would mean rebuilding the `checkins` table in SQLite for a one-time job.
+- **Backdating:** a matched routine's `created_at` moves back to noon UTC of its earliest imported date. Otherwise D8 would start counting at the creation date, the imported days wouldn't count, and D9 would refuse edits to them.
+
 ### D24: How the dispatcher reads §6.2
 - **Catch-up window:** a run sends reminders due in the last **15 minutes**, not 5. Cron runs can be late or skipped; `notification_log` stops duplicates, so a wider window only adds safety.
 - **Claim, then send:** the run inserts the `notification_log` rows first (`ON CONFLICT DO NOTHING ... RETURNING`) and sends only what it claimed. Two runs at once can't send twice. If no device accepts the push, the rows become `failed`; they are not retried.
