@@ -42,6 +42,7 @@ export function todayRoutes(deps: Deps) {
 
     return c.json({
       date: today,
+      time,
       weekday: weekdayIndex(today),
       name: s.name,
       identity: s.identity,

@@ -3,6 +3,7 @@ import { call, createRoutine, createSession, json, onboard, resetDb } from "./he
 
 type Today = {
   date: string;
+  time: string;
   weekday: number;
   name: string;
   identity: string;
@@ -117,6 +118,11 @@ describe("GET /today", () => {
       await createRoutine({ name: "Missed" }, { now: EARLIER });
       await call("PUT", "/reviews/2026-11-19", { mode: "off", sessions_done: [] });
       expect((await today()).missed_yesterday).toEqual([]);
+    });
+
+    it("returns the local wall-clock time for time-based copy", async () => {
+      expect((await today()).time).toBe("12:00");
+      expect((await today(new Date("2026-11-20T18:00:00Z"))).time).toBe("01:00");
     });
 
     it("follows a timezone change immediately", async () => {
