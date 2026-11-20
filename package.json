@@ -10,7 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "cf-typegen": "wrangler types src/worker/worker-configuration.d.ts",
+    "cf-typegen": "wrangler types src/worker/worker-configuration.d.ts --env-file=.env.typegen",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply ordinex --local",
     "db:migrate:remote": "wrangler d1 migrations apply ordinex --remote",

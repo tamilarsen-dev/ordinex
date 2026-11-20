@@ -1,20 +1,24 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ordinex",
-  "main": "src/worker/index.ts",
-  "compatibility_date": "2026-11-20",
-  "assets": {
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "ordinex",
-      // Owner: replace with the id printed by `npx wrangler d1 create ordinex`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "src/worker/db/migrations"
-    }
-  ],
-  "observability": { "enabled": true }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "ordinex",
+	"main": "src/worker/index.ts",
+	"compatibility_date": "2026-11-20",
+	"assets": {
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*"
+		]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "ordinex",
+			// Self-hosting: replace with the id printed by `npx wrangler d1 create ordinex`.
+			"database_id": "a11aa392-9697-44db-ab8e-9a6644b74971",
+			"migrations_dir": "src/worker/db/migrations"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
 }
