@@ -176,7 +176,7 @@ push_subscriptions
 notification_log    idempotency + audit
   date               date
   kind               text       "routine" | "checkin" | "morning" | "nudge"
-  ref_id             text|null  routine id when kind = routine
+  ref_id             text       routine id when kind = routine, else "" (NOT NULL DEFAULT "")
   sent_at            ts
   status             text       "sent" | "skipped_quiet" | "skipped_cap" | "failed"
   UNIQUE(date, kind, ref_id)
@@ -257,7 +257,7 @@ write notification_log rows (UNIQUE constraint makes retries safe)
 ### 6.3 Notification actions
 
 The service worker handles `notificationclick`:
-- `full` / `minimum` → `POST /api/checkins { routine_id, date, value, source: "notification" }` with credentials, then shows a small confirmation notification.
+- `full` / `minimum` → `PUT /api/checkins { routine_id, date, value, source: "notification" }` with credentials, then shows a small confirmation notification.
 - `open` → focuses or opens the app at the right screen.
 
 Android Chrome supports notification actions; other platforms fall back to opening the app.
