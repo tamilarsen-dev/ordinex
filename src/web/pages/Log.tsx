@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion } from "motion/react";
 import { useCallback, useState } from "react";
 import { Button, ErrorLine, Icon, Loading, Menu, MenuItem, Screen, StatusTag, Tag, Th } from "../components/ui";
 import { api, errorText } from "../lib/api";
@@ -38,12 +39,20 @@ export default function Log() {
               role="tab"
               aria-selected={view === v}
               onClick={() => setView(v)}
-              className={`-mb-px inline-flex min-h-10 items-center gap-1.5 border-b-2 px-2 text-sm ${
-                view === v ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+              className={`relative inline-flex min-h-10 items-center gap-1.5 px-2 text-sm transition-colors ${
+                view === v ? "font-medium text-ink" : "text-muted hover:text-ink"
               }`}
             >
               <Icon name={icon} className="size-4" />
               {label}
+              {view === v && (
+                <motion.span
+                  layoutId="log-view"
+                  className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-ink"
+                  transition={{ type: "spring", stiffness: 520, damping: 40 }}
+                  aria-hidden
+                />
+              )}
             </button>
           ))}
         </div>
@@ -54,9 +63,17 @@ export default function Log() {
               type="button"
               aria-pressed={days === r}
               onClick={() => setDays(r)}
-              className={`min-h-8 rounded-md px-2 text-sm ${days === r ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover"}`}
+              className={`relative min-h-8 rounded-md px-2 text-sm transition-colors ${days === r ? "font-medium text-ink" : "text-muted hover:text-ink"}`}
             >
-              {r} days
+              {days === r && (
+                <motion.span
+                  layoutId="log-range"
+                  className="absolute inset-0 rounded-md bg-hover"
+                  transition={{ type: "spring", stiffness: 520, damping: 40 }}
+                  aria-hidden
+                />
+              )}
+              <span className="relative">{r} days</span>
             </button>
           ))}
         </div>
@@ -322,6 +339,9 @@ function Heatmap({ stats }: { stats: Stats }) {
                     fill={tone.fill}
                     stroke={c.date === stats.to ? "var(--ink)" : tone.stroke}
                     strokeWidth={c.date === stats.to ? 1.5 : 1}
+                    // Weeks appear left to right when the heatmap opens (index.css, off for reduced motion).
+                    className="heat-cell"
+                    style={{ animationDelay: `${Math.floor(slot / 7) * 14}ms` }}
                   >
                     <title>{`${formatShortDay(c.date)}: ${tone.label}`}</title>
                   </rect>

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import type { Device, Me, OffPeriod, Plan, ReminderLog, Routine, Session, Stats, Today } from "./types";
 
@@ -25,6 +25,7 @@ export const useDevices = () =>
 export const useOff = () =>
   useQuery({ queryKey: keys.off, queryFn: async () => (await api<{ period: OffPeriod | null }>("/off")).period });
 export const useStats = (days: number) =>
-  useQuery({ queryKey: [...keys.stats, days], queryFn: () => api<Stats>(`/stats?days=${days}`) });
+  // Switching 28 ↔ 90 days keeps the old rows on screen until the new ones arrive.
+  useQuery({ queryKey: [...keys.stats, days], queryFn: () => api<Stats>(`/stats?days=${days}`), placeholderData: keepPreviousData });
 export const useReminderLog = () =>
   useQuery({ queryKey: keys.reminders, queryFn: () => api<ReminderLog[]>("/push/log") });

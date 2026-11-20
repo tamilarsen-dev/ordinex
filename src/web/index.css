@@ -133,3 +133,23 @@ table,
     opacity: 1;
   }
 }
+
+/* Heatmap squares: one short reveal when the view opens. */
+.heat-cell {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: heat-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes heat-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat-cell {
+    animation: none;
+  }
+}

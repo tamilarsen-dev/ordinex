@@ -2,6 +2,14 @@
 
 Changes to `docs/SPEC.md` after approval. Newest first.
 
+## 2026-11-20 · S5 polish
+
+### D27: Visual pass keeps the database look (D23) and spends motion on actions only
+- **Icons:** `lucide-react` replaces the hand-drawn SVG paths in `ui.tsx` (one stroke family; named imports, so only used icons ship). Pages still use role names (`<Icon name="clock">`).
+- **Motion answers what the person did:** the Today tick fills with the routine's colour and draws itself (law 4: satisfying); the nav highlight, Log tab underline and range pill slide; menus grow from the tapped cell; the heatmap reveals week by week when opened; a 160 ms fade between pages. No entrance animations on sections. `MotionConfig reducedMotion="user"` plus a CSS media query turn movement off when the phone asks.
+- **Phone layout for Today:** only tick, name and status columns; the minimum (highlighted after a missed day) and time sit under the name, so the table no longer scrolls sideways. The done row no longer uses strikethrough.
+- **Small fixes:** the spinner appears only after 300 ms; switching 28 ↔ 90 days in Log keeps the old data on screen while loading.
+
 ## 2026-11-20 · S4 scheduler
 
 ### D26: Notion import = CSV export → SQL file → `wrangler d1 execute`
