@@ -91,6 +91,27 @@ describe("GET /api/push/vapid-public-key", () => {
     const res = await createApp().request("/api/push/vapid-public-key", {}, bindings);
     expect(await res.json()).toEqual({ key: bindings.VAPID_PUBLIC_KEY });
   });
+
+  it.each([
+    ["the whole generator line was pasted", () => `VAPID_PUBLIC_KEY=${bindings.VAPID_PUBLIC_KEY}`],
+    ["the private JWK was pasted", () => bindings.VAPID_PRIVATE_KEY],
+    ["it is empty", () => ""],
+  ])("explains a misconfigured key when %s", async (_case, value) => {
+    const res = await createApp().request("/api/push/vapid-public-key", {}, { ...bindings, VAPID_PUBLIC_KEY: value() });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      error: "VAPID_PUBLIC_KEY is not a valid key. Run `npm run vapid:generate` and set both VAPID secrets again.",
+    });
+  });
+
+  it("tolerates surrounding whitespace from a paste", async () => {
+    const res = await createApp().request(
+      "/api/push/vapid-public-key",
+      {},
+      { ...bindings, VAPID_PUBLIC_KEY: `  ${bindings.VAPID_PUBLIC_KEY}\n` },
+    );
+    expect(await res.json()).toEqual({ key: bindings.VAPID_PUBLIC_KEY });
+  });
 });
 
 describe("POST /api/push/test", () => {

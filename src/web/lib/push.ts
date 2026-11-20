@@ -14,7 +14,14 @@ async function api(path: string, init?: RequestInit) {
     ...init,
     headers: { "content-type": "application/json", ...init?.headers },
   });
-  if (!res.ok) throw new Error(`${init?.method ?? "GET"} ${path} failed: ${res.status}`);
+  if (!res.ok) {
+    // Prefer the server's explanation, e.g. a misconfigured secret.
+    const detail = await res
+      .json()
+      .then((body: { error?: unknown }) => (typeof body.error === "string" ? body.error : null))
+      .catch(() => null);
+    throw new Error(detail ?? `${init?.method ?? "GET"} ${path} failed: ${res.status}`);
+  }
   return res;
 }
 

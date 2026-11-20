@@ -8,6 +8,7 @@ import { pushSubscriptions } from "../db/schema";
 import type { Deps } from "../deps";
 import type { AppEnv } from "../env";
 import { sendPush } from "../push/send";
+import { readVapidPublicKey } from "../push/vapid";
 
 const TEST_PAYLOAD: PushPayload = pushPayload.parse({
   title: "ORDINEX test",
@@ -21,7 +22,19 @@ const TEST_PAYLOAD: PushPayload = pushPayload.parse({
 
 export function pushRoutes(deps: Deps) {
   return new Hono<AppEnv>()
-    .get("/vapid-public-key", (c) => c.json({ key: c.env.VAPID_PUBLIC_KEY }))
+    .get("/vapid-public-key", (c) => {
+      const key = readVapidPublicKey(c.env.VAPID_PUBLIC_KEY);
+      if (!key) {
+        return c.json(
+          {
+            error:
+              "VAPID_PUBLIC_KEY is not a valid key. Run `npm run vapid:generate` and set both VAPID secrets again.",
+          },
+          500,
+        );
+      }
+      return c.json({ key });
+    })
 
     .post("/subscriptions", zValidator("json", subscriptionInput), async (c) => {
       const input = c.req.valid("json");
