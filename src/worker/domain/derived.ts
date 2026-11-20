@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { addDays, isScheduled, localDate } from "../../shared/time";
 import type { Db } from "../db/client";
 import { checkins, routines, sessions, type RoutineRow, type SessionRow, type SettingsRow } from "../db/schema";
@@ -41,10 +41,11 @@ export async function missedYesterday(db: Db, today: string, s: SettingsRow): Pr
   const all = await db.select().from(routines);
   const due = all.filter((r) => isScheduled(r.days, yesterday) && activeOn(r, yesterday, s));
   if (!due.length) return [];
+  // Filter by date only: an IN list of routine ids could pass D1's 100 bound-parameter limit.
   const done = await db
     .select({ routineId: checkins.routineId, value: checkins.value })
     .from(checkins)
-    .where(and(eq(checkins.date, yesterday), inArray(checkins.routineId, due.map((r) => r.id))));
+    .where(eq(checkins.date, yesterday));
   const covered = new Set(done.filter((c) => c.value !== "missed").map((c) => c.routineId));
   const ordered = orderRoutines(due, await db.select().from(sessions));
   return ordered.filter((r) => !covered.has(r.id)).map((r) => r.id);

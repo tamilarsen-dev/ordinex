@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { eq, inArray, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { addDays, isCheckinOpen, isScheduled, weekdayIndex } from "../../shared/time";
 import { getDb } from "../db/client";
@@ -33,12 +33,11 @@ export function todayRoutes(deps: Deps) {
       active.filter((r) => isScheduled(r.days, today) && activeOn(r, today, s)),
       sessionList,
     );
-    const todays = scheduled.length
-      ? await db
-          .select({ routineId: checkins.routineId, value: checkins.value })
-          .from(checkins)
-          .where(and(eq(checkins.date, today), inArray(checkins.routineId, scheduled.map((r) => r.id))))
-      : [];
+    // Filter by date only: an IN list of routine ids could pass D1's 100 bound-parameter limit.
+    const todays = await db
+      .select({ routineId: checkins.routineId, value: checkins.value })
+      .from(checkins)
+      .where(eq(checkins.date, today));
     const valueOf = new Map(todays.map((t) => [t.routineId, t.value]));
 
     return c.json({

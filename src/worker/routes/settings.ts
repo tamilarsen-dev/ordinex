@@ -35,6 +35,8 @@ export function settingsRoutes(deps: Deps) {
       const [row] = await db
         .insert(settings)
         .values({ ...camel(input), id: 1, name: input.name, timezone: input.timezone, createdAt: now, updatedAt: now })
+        // Two first PATCHes racing: the second one updates the row the first just created.
+        .onConflictDoUpdate({ target: settings.id, set: { ...camel(input), updatedAt: now } })
         .returning();
       return c.json(settingsJson(row!));
     }
