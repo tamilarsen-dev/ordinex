@@ -7,8 +7,8 @@ The plan comes from SPEC §11. Detailed plans live in `docs/superpowers/plans/`.
 | --- | --- | --- |
 | S0 · Spec | Write and approve the MVP spec | ✅ Done |
 | S1 · Push spike | Prove the riskiest part first | ✅ Done on the owner's phone |
-| **S2 · Data + API** | Full schema, all endpoints, date rules | ✅ Code done, tests green (deploy + phone check pending) |
-| S3 · Core UI | Onboarding, Today, Evening check-in, Routines, Settings | ⬜ |
+| S2 · Data + API | Full schema, all endpoints, date rules | ✅ Done, deployed and checked on the owner's phone |
+| **S3 · Core UI** | Onboarding, Today, Evening check-in, Routines, Settings | ⬜ Next |
 | S4 · Scheduler + stats | Reminder dispatcher, heatmap, export, Notion import | ⬜ |
 | S5 · Polish | Visual pass, motion, empty states, deploy guide | ⬜ |
 
@@ -136,8 +136,8 @@ af0eaf4 feat: S1 push spike
 **Done when:** `npm test` is green and the endpoints work via curl.
 
 **Status:** ✅ code done. 154 tests passing, typecheck + lint + build clean, `scripts/smoke.sh` passes against `wrangler dev`.
-Pending: owner deploys (`db:migrate:remote`, `deploy`) and checks Full **and** Minimum on the phone.
-Plan: `docs/superpowers/plans/2026-11-20-s2-data-api.md`. Branch: `s2-data-api` (committed; merge into `main` after the owner confirms the deploy).
+Deployed 2026-11-20. On the phone, a routine test push → Full, then Minimum → one row `2026-11-20 | minimum | notification` in production D1 (last tap wins, as designed).
+Plan: `docs/superpowers/plans/2026-11-20-s2-data-api.md`. Branch: `s2-data-api`, merged into `main` after the phone check.
 
 ### What was built
 
