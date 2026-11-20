@@ -22,8 +22,8 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         display: "standalone",
-        background_color: "#111111",
-        theme_color: "#111111",
+        background_color: "#F7FAF8",
+        theme_color: "#F7FAF8",
         icons: [
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -31,7 +31,7 @@ export default defineConfig({
         ],
       },
       // Icons and the manifest are added by the plugin itself (includeManifestIcons).
-      injectManifest: { globPatterns: ["**/*.{js,css,html}"] },
+      injectManifest: { globPatterns: ["**/*.{js,css,html,woff2}"] },
     }),
   ],
 });
