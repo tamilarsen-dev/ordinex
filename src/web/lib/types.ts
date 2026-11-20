@@ -71,3 +71,5 @@ export type Today = {
 };
 
 export type Device = { id: string; endpoint: string; device_label: string; last_ok_at: string | null; created_at: string };
+
+export type OffPeriod = { id: string; start_date: string; end_date: string | null; reason: string | null };

@@ -14,6 +14,13 @@ import { validate } from "../validate";
 /** Off mode (SPEC §2.1 #7, D7): one open period at a time, inclusive dates. */
 export function offRoutes(deps: Deps) {
   return new Hono<AppEnv>()
+    .get("/", async (c) => {
+      // D20: Settings shows the Off mode toggle from the open period, not from /today.is_off
+      // (an evening review in mode "off" also makes a day off, but is not Off mode).
+      const [open] = await getDb(c.env).select().from(offPeriods).where(isNull(offPeriods.endDate)).limit(1);
+      return c.json({ period: open ? snake(open) : null });
+    })
+
     .post("/", validate("json", offInput), async (c) => {
       const day = await requireDay(c, deps);
       if (day instanceof Response) return day;

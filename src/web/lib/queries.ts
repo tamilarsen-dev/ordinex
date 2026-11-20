@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Device, Me, Plan, Routine, Session, Today } from "./types";
+import type { Device, Me, OffPeriod, Plan, Routine, Session, Today } from "./types";
 
 export const keys = {
   me: ["me"] as const,
@@ -9,6 +9,7 @@ export const keys = {
   sessions: ["sessions"] as const,
   plan: ["plan"] as const,
   devices: ["devices"] as const,
+  off: ["off"] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api<Me>("/me") });
@@ -19,3 +20,5 @@ export const usePlan = () =>
   useQuery({ queryKey: keys.plan, queryFn: async () => (await api<{ plan: Plan | null }>("/plan")).plan });
 export const useDevices = () =>
   useQuery({ queryKey: keys.devices, queryFn: () => api<Device[]>("/push/subscriptions") });
+export const useOff = () =>
+  useQuery({ queryKey: keys.off, queryFn: async () => (await api<{ period: OffPeriod | null }>("/off")).period });
