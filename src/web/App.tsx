@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { Nav } from "./components/Nav";
@@ -41,18 +42,26 @@ export default function App() {
   const fullScreen = location.pathname === "/welcome" || location.pathname === "/checkin";
   return (
     <div className={fullScreen ? "" : "md:pl-60"}>
-      <Routes>
-        <Route path="/welcome" element={<Welcome />} />
-        <Route path="/" element={<Today />} />
-        <Route path="/checkin" element={<Checkin />} />
-        <Route path="/log" element={<Log />} />
-        <Route path="/routines" element={<Routines />} />
-        <Route path="/routines/new" element={<RoutineForm />} />
-        <Route path="/routines/:id" element={<RoutineForm />} />
-        <Route path="/plan" element={<Plan />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      {/* A short fade on page change; no slide, so switching pages stays calm. */}
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.16, ease: "easeOut" }}
+      >
+        <Routes>
+          <Route path="/welcome" element={<Welcome />} />
+          <Route path="/" element={<Today />} />
+          <Route path="/checkin" element={<Checkin />} />
+          <Route path="/log" element={<Log />} />
+          <Route path="/routines" element={<Routines />} />
+          <Route path="/routines/new" element={<RoutineForm />} />
+          <Route path="/routines/:id" element={<RoutineForm />} />
+          <Route path="/plan" element={<Plan />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </motion.div>
       {!fullScreen && <Nav name={me.data.settings?.name ?? ""} />}
     </div>
   );

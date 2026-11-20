@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion } from "motion/react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import { Button, Checkbox, ErrorLine, Icon, Loading, Menu, MenuItem, Prop, Props, Screen, StatusTag, Tag, Th } from "../components/ui";
@@ -20,13 +21,19 @@ const HINT: Record<CheckinValue, (r: TodayRoutine) => string> = {
 export default function Today() {
   const today = useToday();
   const qc = useQueryClient();
-  const [menu, setMenu] = useState<{ routine: TodayRoutine; anchor: HTMLElement } | null>(null);
+  const [menu, setMenu] = useState<{
+    routine: TodayRoutine;
+    anchor: HTMLElement;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
 
   const checkin = useMutation({
     mutationFn: ({ routine, value, date }: CheckinVars) =>
-      api("/checkins", { method: "PUT", body: { routine_id: routine.id, value, date, source: "app" } }),
+      api("/checkins", {
+        method: "PUT",
+        body: { routine_id: routine.id, value, date, source: "app" },
+      }),
     onMutate: async ({ routine, value }) => {
       setError(null);
       await qc.cancelQueries({ queryKey: keys.today });
@@ -63,15 +70,8 @@ export default function Today() {
   const sessionName = new Map(t.sessions.map((s) => [s.id, s.name]));
 
   return (
-    <Screen
-      wide
-      icon="sun"
-      crumb={`${greeting(t.time)}, ${t.name}`}
-      title={formatDay(t.date)}
-    >
-      {t.identity && (
-        <blockquote className="border-l-[3px] border-ink pl-3.5 text-base leading-relaxed">{t.identity}</blockquote>
-      )}
+    <Screen wide icon="sun" crumb={`${greeting(t.time)}, ${t.name}`} title={formatDay(t.date)}>
+      {t.identity && <blockquote className="border-l-[3px] border-ink pl-3.5 text-base leading-relaxed">{t.identity}</blockquote>}
 
       <Props>
         {week && (
@@ -87,7 +87,16 @@ export default function Today() {
           <span className="tnum">
             {done} of {t.routines.length}
           </span>
-          {t.routines.length > 0 && <Progress value={done / t.routines.length} />}
+          {t.routines.length > 0 && done < t.routines.length && <Progress value={done / t.routines.length} />}
+          {t.routines.length > 0 && done === t.routines.length && (
+            <motion.span
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: "spring", stiffness: 420, damping: 22 }}
+            >
+              <Tag tone="green">All done</Tag>
+            </motion.span>
+          )}
         </Prop>
         <Prop label="Check-in" icon="moon">
           {t.review_done ? (
@@ -107,9 +116,7 @@ export default function Today() {
         </Prop>
       </Props>
 
-      {t.is_off && (
-        <Callout icon="moon">Off today. Reminders are paused and today doesn't count in your stats.</Callout>
-      )}
+      {t.is_off && <Callout icon="moon">Off today. Reminders are paused and today doesn't count in your stats.</Callout>}
       {!t.is_off && missed.size > 0 && (
         <Callout icon="flag">Yesterday slipped. Today, just the minimum is enough. It's highlighted below.</Callout>
       )}
@@ -134,7 +141,8 @@ export default function Today() {
           </div>
         ) : (
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <table className="w-full min-w-[40rem] border-collapse text-sm">
+            {/* On a phone only checkbox, name and status show; the minimum sits under the name. */}
+            <table className="w-full border-collapse text-sm sm:min-w-[40rem]">
               <thead>
                 <tr>
                   <Th className="sticky left-0 z-[1] w-10 bg-paper px-0">
@@ -144,9 +152,15 @@ export default function Today() {
                     Name
                   </Th>
                   <Th icon="status">Status</Th>
-                  <Th icon="text">Minimum</Th>
-                  <Th icon="clock">Time</Th>
-                  <Th icon="tag">Session</Th>
+                  <Th icon="text" className="hidden sm:table-cell">
+                    Minimum
+                  </Th>
+                  <Th icon="clock" className="hidden sm:table-cell">
+                    Time
+                  </Th>
+                  <Th icon="tag" className="hidden sm:table-cell">
+                    Session
+                  </Th>
                 </tr>
               </thead>
               <tbody>
@@ -159,18 +173,21 @@ export default function Today() {
                           checked={r.checkin === "full"}
                           partial={r.checkin !== null && r.checkin !== "full"}
                           label={`${r.name}: mark done`}
+                          color={r.color}
                           // Empty or partial → done in one tap. Already done → choose another status.
                           onChange={(box) => (r.checkin === "full" ? setMenu({ routine: r, anchor: box }) : save(r, "full"))}
                         />
                       </td>
-                      <td className="sticky left-10 z-[1] max-w-[11rem] bg-paper px-2 group-hover:bg-hover">
+                      <td className="sticky left-10 z-[1] bg-paper px-2 py-1.5 group-hover:bg-hover sm:max-w-[11rem]">
                         <span className="flex items-center gap-2">
                           <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} aria-hidden />
-                          <span
-                            className={`truncate font-medium ${r.checkin === "full" ? "text-muted line-through decoration-faint" : ""}`}
-                          >
-                            {r.name}
-                          </span>
+                          <span className="truncate font-medium">{r.name}</span>
+                          {r.time && <span className="text-xs text-faint tnum sm:hidden">{r.time}</span>}
+                        </span>
+                        <span
+                          className={`mt-0.5 block truncate pl-4.5 text-xs sm:hidden ${highlight ? "font-medium text-tag-yellow-ink" : "text-muted"}`}
+                        >
+                          {highlight ? `Just the minimum: ${r.minimum_version}` : r.minimum_version}
                         </span>
                       </td>
                       <td className="px-1">
@@ -178,21 +195,21 @@ export default function Today() {
                           type="button"
                           aria-haspopup="menu"
                           aria-label={`${r.name} status: ${r.checkin ? STATUS[r.checkin].label : "empty"}. Change`}
-                          className="flex min-h-10 w-full min-w-[7rem] items-center rounded-md px-1 hover:bg-hover"
+                          className="flex min-h-10 w-full min-w-[5.5rem] items-center rounded-md px-1 hover:bg-hover"
                           onClick={(e) => setMenu({ routine: r, anchor: e.currentTarget })}
                         >
                           <StatusTag value={r.checkin} />
                         </button>
                       </td>
-                      <td className="max-w-[16rem] px-2">
+                      <td className="hidden max-w-[16rem] px-2 sm:table-cell">
                         {highlight ? (
                           <Tag tone="yellow">{r.minimum_version}</Tag>
                         ) : (
                           <span className="block truncate text-muted">{r.minimum_version}</span>
                         )}
                       </td>
-                      <td className="px-2 whitespace-nowrap text-muted">{r.time ?? ""}</td>
-                      <td className="px-2 whitespace-nowrap">
+                      <td className="hidden px-2 whitespace-nowrap text-muted tnum sm:table-cell">{r.time ?? ""}</td>
+                      <td className="hidden px-2 whitespace-nowrap sm:table-cell">
                         {r.session_id && sessionName.get(r.session_id) ? <Tag>{sessionName.get(r.session_id)}</Tag> : null}
                       </td>
                     </tr>
@@ -242,7 +259,12 @@ export default function Today() {
 function Progress({ value }: { value: number }) {
   return (
     <span className="ml-1 inline-block h-1.5 w-24 overflow-hidden rounded-full bg-line" aria-hidden>
-      <span className="block h-full rounded-full bg-tag-green-ink transition-[width] duration-300" style={{ width: `${Math.round(value * 100)}%` }} />
+      <motion.span
+        className="block h-full rounded-full bg-tag-green-ink"
+        initial={false}
+        animate={{ width: `${Math.round(value * 100)}%` }}
+        transition={{ type: "spring", stiffness: 260, damping: 30 }}
+      />
     </span>
   );
 }

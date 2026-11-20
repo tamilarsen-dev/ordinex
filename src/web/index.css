@@ -124,3 +124,12 @@ table,
     animation-duration: 0.01ms !important;
   }
 }
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

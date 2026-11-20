@@ -1,9 +1,37 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { motion } from "motion/react";
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  CircleDot,
+  Clock,
+  Download,
+  Flag,
+  GripVertical,
+  LayoutGrid,
+  ListChecks,
+  MapPin,
+  Moon,
+  Plus,
+  Repeat2,
+  Sheet,
+  SlidersHorizontal,
+  Sun,
+  Tag as TagGlyph,
+  Target,
+  Type,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import { STATUS, type Tone } from "../lib/status";
 import type { CheckinValue } from "../lib/types";
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "quiet" | "danger" | "ghost" };
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "quiet" | "danger" | "ghost";
+};
 
 export function Button({ variant = "primary", className = "", ...props }: ButtonProps) {
   const look = {
@@ -144,9 +172,12 @@ export function ErrorLine({ text }: { text: string | null }) {
   );
 }
 
+/** Shows only after 300 ms, so fast loads don't flash a spinner. */
 export function Loading() {
   return (
-    <div className="mx-auto mt-24 size-5 animate-spin rounded-full border-2 border-line border-t-muted" role="status" aria-label="Loading" />
+    <div role="status" aria-label="Loading" className="mx-auto mt-24 w-fit animate-[appear_0.2s_ease-out_0.3s_both]">
+      <div className="size-5 animate-spin rounded-full border-2 border-line border-t-muted" />
+    </div>
   );
 }
 
@@ -161,7 +192,9 @@ const TONE: Record<Tone, string> = {
 /** A value tag, as in a select or multi-select property. */
 export function Tag({ tone = "gray", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex h-6 max-w-full items-center truncate rounded-[4px] px-1.5 text-sm leading-none whitespace-nowrap ${TONE[tone]}`}>
+    <span
+      className={`inline-flex h-6 max-w-full items-center truncate rounded-[4px] px-1.5 text-sm leading-none whitespace-nowrap ${TONE[tone]}`}
+    >
       {children}
     </span>
   );
@@ -199,12 +232,29 @@ export function Chip({
   );
 }
 
-/** A checkbox cell. One tap toggles. */
+/** Black or white, whichever reads better on a routine's own colour (WCAG relative luminance). */
+export function inkOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m?.[1]) return "#ffffff";
+  const n = parseInt(m[1], 16);
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return l > 0.4 ? "#1f1e1c" : "#ffffff";
+}
+
+/**
+ * A checkbox cell. One tap toggles. Ticking is the moment the app rewards (law 4): the box fills
+ * with the routine's own colour, gives a small spring, and the tick draws itself in.
+ */
 export function Checkbox({
   checked,
   onChange,
   label,
   partial = false,
+  color,
 }: {
   checked: boolean;
   /** Gets the box, so a caller can anchor a menu to it. */
@@ -212,7 +262,11 @@ export function Checkbox({
   label: string;
   /** Shown as a dash: something other than full was recorded. */
   partial?: boolean;
+  /** The routine's colour; the box fills with it when checked. */
+  color?: string;
 }) {
+  const fill = color ?? "var(--act)";
+  const ink = color ? inkOn(color) : "var(--act-ink)";
   return (
     <button
       type="button"
@@ -222,17 +276,41 @@ export function Checkbox({
       onClick={(e) => onChange(e.currentTarget)}
       className="flex size-10 items-center justify-center rounded-md hover:bg-hover"
     >
-      <span
-        className={`flex size-[1.125rem] items-center justify-center rounded-[4px] border transition-colors ${
-          checked ? "border-act bg-act text-act-ink" : partial ? "border-muted bg-hover text-muted" : "border-faint"
+      <motion.span
+        className={`flex size-[1.125rem] items-center justify-center rounded-[5px] border ${
+          checked ? "border-transparent" : partial ? "border-muted bg-hover text-muted" : "border-faint"
         }`}
+        style={checked ? { backgroundColor: fill, color: ink } : undefined}
+        initial={false}
+        animate={checked ? { scale: [1, 0.82, 1.12, 1] } : { scale: 1 }}
+        transition={{
+          duration: 0.38,
+          times: [0, 0.25, 0.65, 1],
+          ease: "easeOut",
+        }}
       >
         {checked ? (
-          <Icon name="check" className="size-3.5" stroke={3} />
+          <svg
+            viewBox="0 0 24 24"
+            className="size-3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <motion.path
+              d="M20 6 9 17l-5-5"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.22, delay: 0.08, ease: "easeOut" }}
+            />
+          </svg>
         ) : partial ? (
           <span className="h-0.5 w-2 rounded bg-current" />
         ) : null}
-      </span>
+      </motion.span>
     </button>
   );
 }
@@ -253,16 +331,21 @@ export function Menu({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{
+    top: number;
+    left: number;
+    up: boolean;
+  } | null>(null);
 
   useLayoutEffect(() => {
     if (!anchor || !ref.current) return;
     const a = anchor.getBoundingClientRect();
     const m = ref.current.getBoundingClientRect();
     const below = a.bottom + 4;
-    const top = below + m.height > window.innerHeight - 8 ? Math.max(8, a.top - m.height - 4) : below;
+    const up = below + m.height > window.innerHeight - 8;
+    const top = up ? Math.max(8, a.top - m.height - 4) : below;
     const left = Math.min(Math.max(8, a.left), window.innerWidth - m.width - 8);
-    setPos({ top, left });
+    setPos({ top, left, up });
   }, [anchor]);
 
   useEffect(() => {
@@ -288,16 +371,28 @@ export function Menu({
 
   if (!anchor) return null;
   return createPortal(
-    <div
+    // Grows out of the cell that opened it, so it's clear what the menu belongs to.
+    <motion.div
       ref={ref}
       role="menu"
       aria-label={label}
-      style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}
+      initial={{ opacity: 0, scale: 0.96, y: -4 }}
+      animate={pos ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0 }}
+      transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.7 }}
+      style={
+        pos
+          ? {
+              top: pos.top,
+              left: pos.left,
+              transformOrigin: pos.up ? "bottom left" : "top left",
+            }
+          : { top: -9999, left: -9999 }
+      }
       className="fixed z-50 flex w-64 flex-col rounded-lg border border-line bg-paper p-1 shadow-[0_8px_28px_-6px_rgba(15,15,15,0.18),0_0_0_1px_rgba(15,15,15,0.04)]"
     >
       <p className="px-2 pt-1 pb-1.5 text-xs text-muted">{label}</p>
       {children}
-    </div>,
+    </motion.div>,
     document.body,
   );
 }
@@ -342,68 +437,38 @@ export function Th({ icon, children, className = "" }: { icon?: IconName; childr
   );
 }
 
-export type IconName =
-  | "text"
-  | "check"
-  | "status"
-  | "clock"
-  | "calendar"
-  | "list"
-  | "repeat"
-  | "target"
-  | "tag"
-  | "sun"
-  | "table"
-  | "grid"
-  | "settings"
-  | "plus"
-  | "drag"
-  | "user"
-  | "bell"
-  | "moon"
-  | "download"
-  | "chevron"
-  | "pin"
-  | "flag";
+/**
+ * Icons are Lucide (one stroke family, drawn on a 24px grid). Pages refer to them by role,
+ * so swapping a glyph happens here only.
+ */
+const ICONS = {
+  text: Type,
+  check: Check,
+  status: CircleDot,
+  clock: Clock,
+  calendar: CalendarDays,
+  list: ListChecks,
+  repeat: Repeat2,
+  target: Target,
+  tag: TagGlyph,
+  sun: Sun,
+  table: Sheet,
+  grid: LayoutGrid,
+  settings: SlidersHorizontal,
+  plus: Plus,
+  drag: GripVertical,
+  user: User,
+  bell: Bell,
+  moon: Moon,
+  download: Download,
+  chevron: ChevronRight,
+  pin: MapPin,
+  flag: Flag,
+} satisfies Record<string, LucideIcon>;
 
-const PATHS: Record<IconName, string> = {
-  text: "M5 7V5h14v2M12 5v14M9 19h6",
-  check: "m5 12.5 4.5 4.5L19 7.5",
-  status: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
-  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
-  calendar: "M7 3v3M17 3v3M4 8h16M5 5h14v15H5z",
-  list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
-  repeat: "M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4",
-  target: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 11.5v1",
-  tag: "M3 12V4h8l9 9-8 8-9-9zM7.5 7.5h.01",
-  sun: "M12 3v2M12 19v2M5 12H3M21 12h-2M7 7 5.6 5.6M18.4 18.4 17 17M7 17l-1.4 1.4M18.4 5.6 17 7M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
-  table: "M4 5h16v14H4zM4 10h16M10 10v9",
-  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  settings: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",
-  plus: "M12 5v14M5 12h14",
-  drag: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
-  user: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20a8 8 0 0 1 16 0",
-  bell: "M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20h4",
-  moon: "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z",
-  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
-  chevron: "m9 6 6 6-6 6",
-  pin: "M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
-  flag: "M5 21V4M5 4h11l-2 4 2 4H5",
-};
+export type IconName = keyof typeof ICONS;
 
-export function Icon({ name, className = "size-4", stroke = 1.8 }: { name: IconName; className?: string; stroke?: number }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={name === "drag" ? 3.2 : stroke}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d={PATHS[name]} />
-    </svg>
-  );
+export function Icon({ name, className = "size-4", stroke = 1.75 }: { name: IconName; className?: string; stroke?: number }) {
+  const Glyph = ICONS[name];
+  return <Glyph className={className} strokeWidth={stroke} aria-hidden />;
 }

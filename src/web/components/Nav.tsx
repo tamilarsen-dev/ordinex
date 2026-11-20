@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { NavLink } from "react-router";
 import { Icon, type IconName } from "./ui";
 
@@ -8,6 +9,14 @@ const PAGES: { to: string; label: string; icon: IconName }[] = [
   { to: "/plan", label: "Plan", icon: "calendar" },
   { to: "/settings", label: "Settings", icon: "settings" },
 ];
+
+/** The highlight slides from the old page to the new one, so the move reads as one step. */
+const SLIDE = {
+  type: "spring",
+  stiffness: 520,
+  damping: 40,
+  mass: 0.8,
+} as const;
 
 /** Page list: a sidebar on wide screens, a bottom bar on phones. */
 export function Nav({ name }: { name: string }) {
@@ -28,13 +37,20 @@ export function Nav({ name }: { name: string }) {
                   to={p.to}
                   end={p.to === "/"}
                   className={({ isActive }) =>
-                    `flex min-h-8 items-center gap-2.5 rounded-md px-2 text-sm ${
-                      isActive ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover hover:text-ink"
+                    `relative flex min-h-8 items-center gap-2.5 rounded-md px-2 text-sm transition-colors ${
+                      isActive ? "font-medium text-ink" : "text-muted hover:bg-hover/70 hover:text-ink"
                     }`
                   }
                 >
-                  <Icon name={p.icon} className="size-[1.125rem]" />
-                  {p.label}
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <motion.span layoutId="nav-side" transition={SLIDE} className="absolute inset-0 rounded-md bg-hover" aria-hidden />
+                      )}
+                      <Icon name={p.icon} className="relative size-[1.125rem]" />
+                      <span className="relative">{p.label}</span>
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}
@@ -53,11 +69,27 @@ export function Nav({ name }: { name: string }) {
                 to={p.to}
                 end={p.to === "/"}
                 className={({ isActive }) =>
-                  `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] ${isActive ? "font-semibold text-ink" : "text-muted"}`
+                  `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] transition-colors ${
+                    isActive ? "font-semibold text-ink" : "text-muted"
+                  }`
                 }
               >
-                <Icon name={p.icon} className="size-5" />
-                {p.label}
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-bottom"
+                        transition={SLIDE}
+                        className="absolute top-0 h-0.5 w-8 rounded-full bg-ink"
+                        aria-hidden
+                      />
+                    )}
+                    <motion.span animate={{ y: isActive ? -1 : 0 }} transition={SLIDE} className="flex">
+                      <Icon name={p.icon} className="size-5" stroke={isActive ? 2.1 : 1.75} />
+                    </motion.span>
+                    {p.label}
+                  </>
+                )}
               </NavLink>
             </li>
           ))}
