@@ -2,6 +2,21 @@
 
 Changes to `docs/SPEC.md` after approval. Newest first.
 
+## 2026-11-20 · S2 final review follow-up
+
+### D13: Past days use the current timezone when deciding if a routine existed
+- **Now:** whether a routine was active on a past date is computed from `created_at` / `archived_at` in **today's** `settings.timezone`. After a timezone change, a routine's first or last day in stats can move by one day. Stored rows never change.
+- **Why not fix:** a real fix needs a timezone history table. The effect is at most one day at the edges of a routine's life, only after travel, and nothing is lost.
+
+### D14: CSV export keeps cells exactly as written
+- **Now:** no `'` prefix for cells starting with `=`, `+`, `-` or `@`.
+- **Why:** the only text in the export is the owner's own, so there is no outside attacker. A prefix would corrupt notes like "- did 2 problems" and break re-importing the file. If the export is ever shared with others, revisit.
+
+### Also fixed in the follow-up
+- `/today` and missed-yesterday filter check-ins by date only, so 100+ routines no longer hit D1's 100 bound-parameter limit.
+- All errors now have the `{ "error": ... }` shape, including a malformed JSON body (`400 invalid_request`) and unexpected errors (`500 internal`, logged).
+- Two simultaneous first `PATCH /settings` calls no longer return 500; the second one updates the new row.
+
 ## 2026-11-20 · S2 planning (approved by the owner)
 
 ### D5: The `settings` row is created at onboarding

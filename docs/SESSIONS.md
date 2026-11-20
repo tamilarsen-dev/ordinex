@@ -104,13 +104,10 @@ Smaller calls made during the build:
 - A late notification tap is accepted if the routine was active on that date; the service worker now says "Couldn't save this check-in" instead of blaming the login for a refused check-in.
 - A `checkin_time` after midnight (e.g. 00:30) no longer keeps the check-in window open all day.
 
-### Known small issues (deferred)
+### Small issues after the review (decided)
 
-- `/today` and missed-yesterday use `IN (...)` lists; 100+ routines on one day would hit the D1 parameter limit.
-- After a timezone change, a routine's first/last day in stats can shift by one.
-- A malformed JSON body gets Hono's plain-text 400, not `{ "error": ... }`.
-- Two simultaneous first-time `PATCH /settings` calls: the second returns 500.
-- CSV export does not guard against spreadsheet formulas in your own text.
+- Fixed: 100+ routines on one day (D1 parameter limit), malformed JSON error shape, simultaneous first onboarding.
+- Accepted on purpose: D13 (one-day shift at a routine's edges after a timezone change), D14 (CSV cells kept as written).
 
 ### Open items
 
@@ -138,9 +135,9 @@ af0eaf4 feat: S1 push spike
 **Goal (SPEC §11):** schema, migrations, every endpoint, date rules, tests for timezone edge cases.
 **Done when:** `npm test` is green and the endpoints work via curl.
 
-**Status:** ✅ code done. 151 tests passing, typecheck + lint + build clean, `scripts/smoke.sh` passes against `wrangler dev`.
+**Status:** ✅ code done. 154 tests passing, typecheck + lint + build clean, `scripts/smoke.sh` passes against `wrangler dev`.
 Pending: owner deploys (`db:migrate:remote`, `deploy`) and checks Full **and** Minimum on the phone.
-Plan: `docs/superpowers/plans/2026-11-20-s2-data-api.md`. Branch: `s2-data-api` (not committed yet).
+Plan: `docs/superpowers/plans/2026-11-20-s2-data-api.md`. Branch: `s2-data-api` (committed; merge into `main` after the owner confirms the deploy).
 
 ### What was built
 
@@ -156,7 +153,7 @@ Plan: `docs/superpowers/plans/2026-11-20-s2-data-api.md`. Branch: `s2-data-api` 
 | Test page | Routine picker for the test push + today's check-ins list (temporary, replaced in S3) | `src/web/pages/Spike.tsx` |
 | Smoke check | Curl walk through every endpoint | `scripts/smoke.sh` |
 
-### Tests (151, all passing)
+### Tests (154, all passing)
 
 | File | What it proves |
 | --- | --- |
@@ -170,6 +167,7 @@ Plan: `docs/superpowers/plans/2026-11-20-s2-data-api.md`. Branch: `s2-data-api` 
 | `today.test.ts` | 409 before onboarding; scheduled routines; check-in window after midnight; missed yesterday; **timezone change**. |
 | `stats.test.ts` | Consistency rules (off, today, creation date, archive); 90-day default; review completion. |
 | `export.test.ts` | Valid CSV with commas, quotes and newlines. |
+| `robustness.test.ts` | 120 routines on one day; malformed JSON → JSON 400; simultaneous first onboarding. |
 | `push.test.ts`, `sw-actions.test.ts` | Routine test push payload; service worker sends the right `PUT /api/checkins`. |
 
 ### Decisions (details in `DECISIONS.md`)
