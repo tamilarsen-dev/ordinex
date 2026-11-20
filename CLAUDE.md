@@ -10,7 +10,8 @@ Single-user personal OS web app (PWA): habits, evening check-ins, push reminders
 
 ## Git rules
 - Never `git push`. Never run `wrangler deploy` unless asked; give the command instead.
-- Commits only when asked. No `Co-Authored-By` or any Claude attribution in commit messages.
+- Claude commits locally after each stage/milestone (no need to ask). No `Co-Authored-By` or any Claude attribution in commit messages.
+- One branch per session (e.g. `s3-core-ui`); merge into `main` only after the session's work is verified (tests green + owner confirms the deploy works).
 
 ## Stack (decided, do not re-litigate)
 React + Vite + TS + Tailwind · TanStack Query · Recharts + custom SVG heatmap · Motion · vite-plugin-pwa (injectManifest)

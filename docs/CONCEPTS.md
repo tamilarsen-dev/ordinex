@@ -44,3 +44,51 @@ Satu catatan per sesi: konsep → kenapa → di kode kita → satu pertanyaan un
 ### Pertanyaan untukmu
 
 Di `src/worker/routes/push.ts`, kita menghapus perangkat kalau push service menjawab **404/410**, tapi menyimpannya kalau jawabannya **500**. Kenapa dibedakan? Apa yang akan terjadi pada notifikasimu kalau kita juga menghapus perangkat setiap kali dapat 500?
+
+---
+
+## S2 · Data + API (2026-11-20)
+
+### 1. Memodelkan data dari kebutuhan
+
+**Konsep.** Tabel tidak dimulai dari "data apa yang mungkin berguna", tapi dari pertanyaan yang harus bisa dijawab aplikasi. "Apakah DSA sudah dicentang hari ini?" melahirkan tabel `checkins` dengan satu baris per rutinitas per hari. "Berapa konsistensiku 28 hari terakhir?" tidak butuh tabel baru, karena bisa dihitung dari `checkins` saat dibaca (*derived value*, SPEC §4.3).
+
+**Kenapa.** Angka yang disimpan dua kali (misalnya kolom `consistency` yang di-update terus) cepat atau lambat akan berbeda dari data aslinya. Menghitung saat dibaca berarti hanya ada satu sumber kebenaran.
+
+**Di kode kita.**
+- `src/worker/db/schema.ts`: aturan dijaga oleh database, bukan hanya oleh kode. `UNIQUE(date, routine_id)` di `checkins`, `CHECK (value IN ('full','minimum','missed','off'))`, `CHECK (id = 1)` di `settings` supaya baris pengaturan hanya ada satu.
+- Rutinitas tidak pernah dihapus, hanya diberi `archived_at`, supaya riwayat check-in lama tetap punya pasangan.
+- `src/worker/domain/stats.ts` dan `derived.ts`: konsistensi, "missed yesterday", dan teks minimum dihitung setiap kali diminta.
+
+### 2. Migrasi
+
+**Konsep.** Migrasi adalah file SQL bernomor yang mengubah struktur database selangkah demi selangkah. Database mencatat migrasi mana yang sudah dijalankan, jadi `0002` tidak akan jalan dua kali, dan database lokal maupun produksi berakhir di bentuk yang sama.
+
+**Di kode kita.**
+- Kita mengubah `schema.ts`, lalu `npm run db:generate` (drizzle-kit) menulis SQL-nya: `0001_s2_schema.sql` (semua tabel baru) dan `0002_drop_spike_actions.sql` (hapus tabel S1).
+- `npm run db:migrate:local` / `:remote` menjalankannya. Tes juga menjalankan semua migrasi sebelum setiap file tes (`tests/apply-migrations.ts`), jadi tes selalu memakai struktur yang sama dengan produksi.
+- Migrasi yang sudah dijalankan di produksi **tidak boleh diedit**; perubahan berikutnya selalu file baru.
+
+### 3. UTC vs tanggal lokal
+
+**Konsep.** Waktu kejadian (`created_at`) disimpan dalam UTC, karena satu momen punya satu nilai UTC di mana pun kamu berada. Tapi "hari" adalah konsep lokal: jam 00:40 WIB tanggal 21 masih dihitung hari tanggal 20, karena harimu baru tutup jam `day_end` (03:00). Maka kolom `date` menyimpan teks `YYYY-MM-DD` menurut zona waktumu, bukan UTC.
+
+**Kenapa server yang menghitung "hari ini".** Jam HP bisa salah atau zona waktunya beda saat kamu bepergian. Server mengambil `settings.timezone` + `day_end` dan menghitung sendiri, jadi semua perangkat setuju tentang tanggal berapa sekarang.
+
+**Di kode kita.**
+- `src/shared/time.ts`: `localDate(now, timezone, dayEnd)` memakai `Intl.DateTimeFormat`, yang paham pergantian jam musim panas (DST).
+- `src/worker/domain/day.ts`: `requireDay` menghitung `today` dari jam server (`deps.now()`), tidak pernah dari klien.
+- `tests/time.test.ts`: kasus 23:59, 00:00, 02:59, 03:00, zona negatif, zona +5:30, +14, dan dua pergantian DST di Berlin.
+
+### 4. Upsert yang idempoten
+
+**Konsep.** *Idempoten* artinya menjalankan aksi yang sama dua kali hasilnya sama dengan sekali. *Upsert* = "insert, atau kalau sudah ada, update". Gabungannya: tap **Full** yang terkirim dua kali (sinyal jelek, browser mengulang request) tetap menghasilkan satu baris.
+
+**Di kode kita.**
+- `src/worker/routes/checkins.ts`: `insert ... onConflictDoUpdate({ target: [date, routine_id] })`. Tap Full lalu Minimum = satu baris, nilainya `minimum`, `id` dan `created_at` tetap.
+- `src/worker/routes/reviews.ts`: review malam di-upsert per tanggal, dan check-in dari review memakai `onConflictDoNothing`, jadi tidak pernah menimpa centangan dari notifikasi.
+- Itu sebabnya endpoint-nya `PUT`, bukan `POST` (D1): `PUT` memang berarti "jadikan seperti ini", aman diulang.
+
+### Pertanyaan untukmu
+
+Di `tests/checkins.test.ts`, check-in jam **00:40 WIB tanggal 21** disimpan dengan `date = "2026-11-20"`. Bayangkan besok kamu terbang ke Tokyo (UTC+9) dan mengganti `timezone` di Settings. Check-in yang sudah tersimpan kemarin, apakah tanggalnya ikut berubah? Kenapa desain kita memilih begitu?

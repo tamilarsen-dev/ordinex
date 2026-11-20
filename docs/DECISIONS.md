@@ -2,6 +2,41 @@
 
 Changes to `docs/SPEC.md` after approval. Newest first.
 
+## 2026-11-20 · S2 planning (approved by the owner)
+
+### D5: The `settings` row is created at onboarding
+- **Gap:** the spec did not say who creates the single `settings` row, or what `/me` returns before it exists.
+- **Now:** no row until onboarding. `settings.id` is an integer with `CHECK (id = 1)`. The first `PATCH /settings` must include `name` and `timezone` (else `422 settings_incomplete`); other fields get the defaults from §4.2. `GET /me` returns `{ onboarded: false, settings: null }` until then. Every endpoint that needs "today" returns `409 not_onboarded` before onboarding.
+- **Why:** "today" cannot be computed without a timezone, and a made-up default timezone would put check-ins on wrong days.
+
+### D6: What counts as an "off" day
+- **Now:** a date is off if it falls inside an `off_periods` range **or** its evening review has `mode = "off"`. A single routine-day is also left out when its check-in value is `"off"`.
+- **Why:** §4.3 says "not off" but does not define it. Both ways the owner can say "today doesn't count" should behave the same way.
+
+### D7: Off mode dates are inclusive
+- **Now:** `[start_date, end_date]`, inclusive. `POST /off` starts today and returns the open period if one already exists. `DELETE /off` sets `end_date = today − 1`, or deletes the row if it started today, so today counts as a normal day again.
+
+### D8: Consistency window edges
+- **Now:** a routine-day counts only from the local date the routine was created until it was archived. **Today** counts in the denominator only once it has a `full`/`minimum` check-in. Nothing countable → `null`.
+- **Why:** otherwise a new routine starts with weeks of "missed" days, and the ratio drops every morning before you've had a chance to do anything.
+
+### D9: Check-in and review dates sent by the client
+- **Now:** `date` is optional in `PUT /checkins` (default: the server's today). A date after today → `422 future_date`. Past dates are allowed, so a notification tapped after the day closed keeps its own date. The same rule applies to `PUT /reviews/:date`.
+- The routine must have been active **on that date** (created on or before it, not archived by then): otherwise `422 routine_not_started` / `archived_routine`. A late tap on yesterday's notification still saves even if the routine was archived this morning. (Added after the final review.)
+
+### D10: Stats and export endpoints are built in S2
+- **Was:** §11 put stats and export in S4, while §7 lists their endpoints.
+- **Now:** `GET /stats` and `GET /export.csv` are built and tested in S2. S4 builds the heatmap UI and the Notion import.
+
+### D11: The evening review writes check-ins (`source: "review"`)
+- **Gap:** `checkins.source` has a `"review"` value, but nothing said who writes it.
+- **Now:** `PUT /reviews/:date` writes check-ins in the same D1 batch as the review. For each active routine scheduled that day whose session is in `sessions_done` and that has **no** check-in yet, it writes `full` (mode `normal`) or `minimum` (mode `minimum`). Existing check-ins from the app or a notification are never overwritten. Mode `off` writes nothing; the day is off through D6.
+- **Re-saving** the review updates only the check-ins it wrote itself (`source = "review"`): their value follows the new mode, and they are removed when their session is unchecked or the mode becomes `off`. (Added after the final review.)
+
+### D12: The test push can target a routine
+- **Why:** `spike_actions` is gone, but the Full/Minimum buttons must stay testable on the phone before the S4 dispatcher exists.
+- **Now:** `POST /push/test` accepts optional `{ routine_id }` and then sends a routine-style push for today. The push payload gains `checkin: { routine_id, date }`, and the service worker sends `PUT /api/checkins` with it. Without a body, the test push has only an **Open** action. The `spike_actions` table and `/api/spike/*` are removed (migration `0002`).
+
 ## 2026-11-20 · S1 planning
 
 ### D1 — Check-ins from notifications use `PUT /api/checkins`
