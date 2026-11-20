@@ -2,6 +2,21 @@
 
 Changes to `docs/SPEC.md` after approval. Newest first.
 
+## 2026-11-20 · S4 scheduler
+
+### D24: How the dispatcher reads §6.2
+- **Catch-up window:** a run sends reminders due in the last **15 minutes**, not 5. Cron runs can be late or skipped; `notification_log` stops duplicates, so a wider window only adds safety.
+- **Claim, then send:** the run inserts the `notification_log` rows first (`ON CONFLICT DO NOTHING ... RETURNING`) and sends only what it claimed. Two runs at once can't send twice. If no device accepts the push, the rows become `failed`; they are not retried.
+- **Bundling:** when something is due, reminders due within the next `bundle_window_min` minutes go in the same push and are logged as sent. A bundle has only an **Open** action, because Full/Minimum act on one routine.
+- **Cap:** `max_push_per_day` counts pushes (rows sharing one `sent_at`), not reminders.
+- **Quiet hours / cap:** due reminders are logged `skipped_quiet` / `skipped_cap` and not sent later.
+- **Routine** reminders skip routines that already have any check-in today. **Nudge** = 2 h before `checkin_time`, lists the minimums of yesterday's missed routines; it has a **Minimum** action only when exactly one routine was missed.
+- Due times compare as minutes since `day_end`, so a 00:30 reminder belongs to the day before (§4.1).
+
+### D25: `GET /push/log` and "Recent reminders" in Settings
+- **Now:** the last 40 `notification_log` rows with the routine name. Settings shows them as a table.
+- **Why:** S4 is done when one full day runs with real reminders. The owner needs to see what was sent, skipped or failed without opening the Cloudflare dashboard.
+
 ## 2026-11-20 · S3b database UI
 
 ### D23: The UI looks like a database, not a to-do list (replaces D17's look)

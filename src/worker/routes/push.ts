@@ -1,15 +1,15 @@
 import { zValidator } from "@hono/zod-validator";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { pushPayload, subscriptionInput, unsubscribeInput, type PushPayload } from "../../shared/push";
 import { ulid } from "../../shared/ulid";
 import { getDb } from "../db/client";
 import { pushTestInput } from "../../shared/api";
-import { pushSubscriptions, routines, type RoutineRow } from "../db/schema";
+import { notificationLog, pushSubscriptions, routines, type RoutineRow } from "../db/schema";
 import { requireDay } from "../domain/day";
 import type { Deps } from "../deps";
 import type { AppEnv } from "../env";
-import { sendPush } from "../push/send";
+import { sendToAll } from "../push/send";
 import { readVapidPublicKey } from "../push/vapid";
 
 export const TEST_PAYLOAD: PushPayload = pushPayload.parse({
@@ -19,7 +19,7 @@ export const TEST_PAYLOAD: PushPayload = pushPayload.parse({
   actions: [{ action: "open", title: "Open" }],
 });
 
-/** A routine-style push (SPEC §6.1 `routine`) used by the test button until the S4 dispatcher exists. */
+/** A routine push (SPEC §6.1 `routine`): used by the dispatcher and the test button (D12). */
 export function routineTestPayload(
   routine: Pick<RoutineRow, "id" | "name" | "afterWhat" | "minimumVersion">,
   date: string,
@@ -96,6 +96,22 @@ export function pushRoutes(deps: Deps) {
       return c.body(null, 204);
     })
 
+    // D25: the latest reminder decisions, so the owner can see what the cron did.
+    .get("/log", async (c) => {
+      const db = getDb(c.env);
+      const rows = await db.select().from(notificationLog).orderBy(desc(notificationLog.sentAt), desc(notificationLog.id)).limit(40);
+      const names = new Map((await db.select({ id: routines.id, name: routines.name }).from(routines)).map((r) => [r.id, r.name]));
+      return c.json(
+        rows.map((r) => ({
+          date: r.date,
+          kind: r.kind,
+          routine: r.refId ? (names.get(r.refId) ?? null) : null,
+          sent_at: r.sentAt,
+          status: r.status,
+        })),
+      );
+    })
+
     .post("/test", async (c) => {
       const db = getDb(c.env);
       // The body is optional, so it is parsed by hand instead of with the json validator.
@@ -118,32 +134,7 @@ export function pushRoutes(deps: Deps) {
         payload = routineTestPayload(routine, day.today);
       }
 
-      const subs = await db.select().from(pushSubscriptions);
-      const counts = { sent: 0, removed: 0, failed: 0 };
-
-      await Promise.all(
-        subs.map(async (sub) => {
-          try {
-            const res = await sendPush(sub, payload, c.env, deps.fetchFn);
-            if (res.ok) {
-              counts.sent++;
-              await db
-                .update(pushSubscriptions)
-                .set({ lastOkAt: new Date().toISOString() })
-                .where(eq(pushSubscriptions.id, sub.id));
-            } else if (res.status === 404 || res.status === 410) {
-              counts.removed++;
-              await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, sub.id));
-            } else {
-              counts.failed++;
-              console.warn("push failed", { status: res.status, subscription: sub.id });
-            }
-          } catch (err) {
-            counts.failed++;
-            console.error("push error", { subscription: sub.id, err: String(err) });
-          }
-        }),
-      );
+      const counts = await sendToAll(db, payload, c.env, deps.fetchFn);
       return c.json(counts);
     });
 }

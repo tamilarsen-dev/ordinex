@@ -4,7 +4,7 @@ import { generateKeyPair, SignJWT, type CryptoKey } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 import { accessMiddleware } from "../src/worker/access";
 import type { AppEnv, Bindings } from "../src/worker/env";
-import app from "../src/worker/index";
+import worker from "../src/worker/index";
 
 const TEAM = "test.cloudflareaccess.com";
 const AUD = "test-aud";
@@ -94,7 +94,7 @@ describe("accessMiddleware", () => {
 
 describe("/api/* is protected", () => {
   it("returns 401 for /api/health without a token when bypass is off", async () => {
-    const res = await app.request("/api/health", {}, enforced);
+    const res = await worker.fetch(new Request("http://localhost/api/health"), enforced);
     expect(res.status).toBe(401);
   });
 });

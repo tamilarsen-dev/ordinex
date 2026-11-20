@@ -101,3 +101,11 @@ export type Stats = {
   days: LogDay[];
   reviews: { done: number; total: number };
 };
+
+export type ReminderLog = {
+  date: string;
+  kind: "routine" | "checkin" | "morning" | "nudge";
+  routine: string | null;
+  sent_at: string;
+  status: "sent" | "skipped_quiet" | "skipped_cap" | "failed";
+};

@@ -244,7 +244,7 @@ Evening, {name} — check-in for {weekday}, Week {n} ({week_title}).
 ```text
 now_local = now in settings.timezone
 if in off_period(today) → stop
-candidates = all kinds whose due time ∈ (now_local - 5 min, now_local]
+candidates = all kinds whose due time ∈ (now_local - 15 min, now_local]   (D24)
              and whose condition holds (e.g. no review yet)
 drop candidates already in notification_log(date, kind, ref_id)
 if in quiet hours → log skipped_quiet, stop
@@ -280,6 +280,7 @@ Android Chrome supports notification actions; other platforms fall back to openi
 | GET | `/stats?days=90` | heatmap + consistency + one row per day for the Log (D22) |
 | POST/DELETE | `/off` | start / end Off mode |
 | POST/DELETE | `/push/subscriptions` | register / remove device |
+| GET | `/push/log` | last 40 reminder decisions (D25) |
 | POST | `/push/test` | send a test notification; optional `{ routine_id }` sends a routine push with Full/Minimum (D12) |
 | GET | `/export.csv` | full export |
 

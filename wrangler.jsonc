@@ -21,6 +21,10 @@
 			"migrations_dir": "src/worker/db/migrations"
 		}
 	],
+	// SPEC §6.2: the reminder dispatcher runs every 5 minutes (UTC; it converts to the owner's time zone).
+	"triggers": {
+		"crons": ["*/5 * * * *"]
+	},
 	"observability": {
 		"enabled": true
 	}

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Button, Chip, ErrorLine, Field, Icon, Loading, Screen, SelectInput, Section, TextInput } from "../components/ui";
+import { Button, Chip, ErrorLine, Field, Icon, Loading, Screen, SelectInput, Section, Tag, TextInput, Th } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import {
   guessDeviceLabel,
@@ -11,11 +11,12 @@ import {
   unsubscribeDevice,
   type PushState,
 } from "../lib/push";
-import { keys, useDevices, useMe, useOff, useToday } from "../lib/queries";
+import { keys, useDevices, useMe, useOff, useReminderLog, useToday } from "../lib/queries";
 import { capFromText, changedSettings, SETTINGS_FIELDS, type SettingsDraft } from "../lib/settings";
 import type { Theme } from "../lib/theme";
 import { formatDay } from "../lib/today";
-import type { Me, Settings as SettingsRow } from "../lib/types";
+import type { Me, ReminderLog, Settings as SettingsRow } from "../lib/types";
+import { formatShortDay } from "../lib/today";
 
 const pick = (s: SettingsRow): SettingsDraft =>
   Object.fromEntries(SETTINGS_FIELDS.map((k) => [k, s[k]])) as SettingsDraft;
@@ -29,6 +30,7 @@ export default function Settings() {
       <ProfileForm saved={pick(settings)} />
       <ThemePicker theme={settings.theme} />
       <Devices />
+      <RecentReminders timezone={settings.timezone} />
       <OffMode />
       <Section title="Your data">
         <p className="text-sm text-muted">Every check-in and evening review, as one spreadsheet file.</p>
@@ -369,6 +371,62 @@ function OffMode() {
         </>
       )}
       <ErrorLine text={start.isError ? errorText(start.error) : stop.isError ? errorText(stop.error) : off.isError ? errorText(off.error) : null} />
+    </Section>
+  );
+}
+
+const KIND_LABEL: Record<ReminderLog["kind"], string> = {
+  routine: "Routine",
+  checkin: "Evening check-in",
+  morning: "Morning target",
+  nudge: "Nudge after a missed day",
+};
+
+const REMINDER_STATUS: Record<ReminderLog["status"], { label: string; tone: "green" | "gray" | "yellow" | "red" }> = {
+  sent: { label: "Sent", tone: "green" },
+  skipped_quiet: { label: "Quiet hours", tone: "gray" },
+  skipped_cap: { label: "Daily limit", tone: "yellow" },
+  failed: { label: "Failed", tone: "red" },
+};
+
+/** What the reminder scheduler did lately (D25). Rows with the same time went out as one push. */
+function RecentReminders({ timezone }: { timezone: string }) {
+  const log = useReminderLog();
+  const time = (iso: string) =>
+    new Date(iso).toLocaleTimeString(undefined, { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false });
+  return (
+    <Section title="Recent reminders">
+      <p className="text-sm text-muted">What the scheduler sent or skipped. Reminders with the same time arrived as one notification.</p>
+      {log.isPending ? null : log.isError ? (
+        <ErrorLine text={errorText(log.error)} />
+      ) : log.data.length === 0 ? (
+        <p className="text-sm text-faint">Nothing yet. Reminders start at the times set on your routines and above.</p>
+      ) : (
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[30rem] border-collapse text-sm">
+            <thead>
+              <tr>
+                <Th icon="calendar">Day</Th>
+                <Th icon="clock">Time</Th>
+                <Th icon="bell">Reminder</Th>
+                <Th icon="status">Result</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {log.data.map((r, i) => (
+                <tr key={`${r.sent_at}-${r.kind}-${i}`} className="[&>*]:border-b [&>*]:border-line">
+                  <td className="h-9 px-2 whitespace-nowrap text-muted">{formatShortDay(r.date)}</td>
+                  <td className="px-2 whitespace-nowrap tnum">{time(r.sent_at)}</td>
+                  <td className="px-2">{r.routine ?? KIND_LABEL[r.kind]}</td>
+                  <td className="px-2 whitespace-nowrap">
+                    <Tag tone={REMINDER_STATUS[r.status].tone}>{REMINDER_STATUS[r.status].label}</Tag>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Section>
   );
 }

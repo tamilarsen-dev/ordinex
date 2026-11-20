@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { accessMiddleware } from "./access";
 import { defaultDeps, type Deps } from "./deps";
-import type { AppEnv } from "./env";
+import { getDb } from "./db/client";
+import { dispatch } from "./domain/dispatch";
+import type { AppEnv, Bindings } from "./env";
 import { checkinRoutes } from "./routes/checkins";
 import { exportRoutes } from "./routes/export";
 import { offRoutes } from "./routes/off";
@@ -46,4 +48,16 @@ export function createApp(deps: Deps = defaultDeps) {
 
 export type AppType = ReturnType<typeof createApp>;
 
-export default createApp();
+const app = createApp();
+
+export default {
+  fetch: app.fetch,
+  /** Cron every 5 minutes (SPEC §3, §6.2): send the reminders that are due. */
+  async scheduled(controller, env, ctx) {
+    const run = dispatch(getDb(env), env, defaultDeps, new Date(controller.scheduledTime)).then(
+      (result) => console.log("dispatch", result),
+      (err: unknown) => console.error("dispatch failed", { err: String(err) }),
+    );
+    ctx.waitUntil(run);
+  },
+} satisfies ExportedHandler<Bindings>;

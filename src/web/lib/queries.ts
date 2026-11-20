@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Device, Me, OffPeriod, Plan, Routine, Session, Stats, Today } from "./types";
+import type { Device, Me, OffPeriod, Plan, ReminderLog, Routine, Session, Stats, Today } from "./types";
 
 export const keys = {
   me: ["me"] as const,
@@ -11,6 +11,7 @@ export const keys = {
   devices: ["devices"] as const,
   off: ["off"] as const,
   stats: ["stats"] as const,
+  reminders: ["reminders"] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api<Me>("/me") });
@@ -25,3 +26,5 @@ export const useOff = () =>
   useQuery({ queryKey: keys.off, queryFn: async () => (await api<{ period: OffPeriod | null }>("/off")).period });
 export const useStats = (days: number) =>
   useQuery({ queryKey: [...keys.stats, days], queryFn: () => api<Stats>(`/stats?days=${days}`) });
+export const useReminderLog = () =>
+  useQuery({ queryKey: keys.reminders, queryFn: () => api<ReminderLog[]>("/push/log") });
