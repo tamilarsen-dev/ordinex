@@ -177,9 +177,15 @@ export default function Welcome() {
           <ul className="flex flex-col gap-4">
             {routines.map((r, i) => (
               <li key={i} className="flex flex-col gap-2 border-l-4 pl-3" style={{ borderColor: ROUTINE_COLORS[i % ROUTINE_COLORS.length] }}>
-                <TextInput value={r.name} onChange={(e) => editRoutine(i, { name: e.target.value })} placeholder="Name" aria-label="Routine name" maxLength={60} />
-                <TextInput value={r.full_version} onChange={(e) => editRoutine(i, { full_version: e.target.value })} placeholder="Full version" aria-label="Full version" maxLength={200} />
-                <TextInput value={r.minimum_version} onChange={(e) => editRoutine(i, { minimum_version: e.target.value })} placeholder="Minimum version" aria-label="Minimum version" maxLength={200} />
+                <Field label="Name">
+                  <TextInput value={r.name} onChange={(e) => editRoutine(i, { name: e.target.value })} placeholder="Read" maxLength={60} />
+                </Field>
+                <Field label="Full version">
+                  <TextInput value={r.full_version} onChange={(e) => editRoutine(i, { full_version: e.target.value })} placeholder="20 pages" maxLength={200} />
+                </Field>
+                <Field label="Minimum version">
+                  <TextInput value={r.minimum_version} onChange={(e) => editRoutine(i, { minimum_version: e.target.value })} placeholder="1 page" maxLength={200} />
+                </Field>
               </li>
             ))}
           </ul>

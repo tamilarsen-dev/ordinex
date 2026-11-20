@@ -22,7 +22,8 @@ export function Screen({ title, children, action }: { title?: ReactNode; childre
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-28">
       {(title || action) && (
         <header className="flex items-center justify-between gap-4">
-          {title && <h1 className="text-lg font-bold tracking-tight">{title}</h1>}
+          {/* A text title is the page heading; anything else (e.g. "Step 2 of 6") is a label above the step's own h1. */}
+          {typeof title === "string" ? <h1 className="text-lg font-bold tracking-tight">{title}</h1> : title && <div>{title}</div>}
           {action}
         </header>
       )}
