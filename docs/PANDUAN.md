@@ -12,9 +12,22 @@ Dokumen lain (bahasa Inggris), kalau nanti butuh detail:
 
 Terakhir diperbarui: 2026-11-20, setelah S1 berhasil di HP.
 
+### Cara membaca dokumen ini
+
+| Kamu siapa | Baca bagian |
+| --- | --- |
+| **Baru lihat / bukan programmer** | [A](#a-versi-2-menit-tanpa-istilah-teknis), [B](#b-kalau-ditanya-orang), lalu 1, 2, 3, 7, 14. Istilah yang asing ada di 16. |
+| **Owner yang sedang belajar** | Semuanya, dari atas. Bagian 8–12 boleh dibaca belakangan, sebagai referensi. |
+| **Developer** | Langsung ke 4–13, atau baca `ARCHITECTURE.md`. |
+
+Tanda **🔧 Referensi teknis** di awal sebuah bagian berarti bagian itu boleh dilewati oleh pembaca awam.
+
 ---
 
 ## Daftar isi
+
+- [A. Versi 2 menit (tanpa istilah teknis)](#a-versi-2-menit-tanpa-istilah-teknis)
+- [B. Kalau ditanya orang](#b-kalau-ditanya-orang)
 
 1. [Apa yang sudah jadi](#1-apa-yang-sudah-jadi)
 2. [Kenapa hari ini terasa ribet](#2-kenapa-hari-ini-terasa-ribet)
@@ -32,6 +45,70 @@ Terakhir diperbarui: 2026-11-20, setelah S1 berhasil di HP.
 14. [Hasil tesmu di HP, dijelaskan](#14-hasil-tesmu-di-hp-dijelaskan)
 15. [Pelajaran dari error hari ini](#15-pelajaran-dari-error-hari-ini)
 16. [Kamus istilah](#16-kamus-istilah)
+
+---
+
+## A. Versi 2 menit (tanpa istilah teknis)
+
+**ORDINEX itu apa?**
+Aplikasi pribadi untuk menjalani hari: kebiasaan harian, catatan singkat tiap malam, dan pengingat di HP. Aplikasi ini dibuat untuk **satu orang saja**, yaitu pemiliknya.
+
+**Idenya apa?**
+Aplikasi yang menyesuaikan diri dengan hidupmu, bukan kamu yang dipaksa menyesuaikan diri dengan aplikasi. Tidak ada "rekor beruntun" yang hangus kalau kamu bolos sehari, dan tidak ada poin atau lencana. Yang dihitung hanya: dari hari-hari yang memang kamu jadwalkan, berapa yang benar-benar kamu jalani. Kalau sedang sakit atau sibuk, ada "mode libur", dan hari-hari itu tidak dihitung.
+
+**Sekarang sudah sampai mana?**
+Baru tahap pertama dari lima. Di tahap ini kita membuktikan bagian yang paling sulit lebih dulu: **HP bisa menerima pengingat walaupun aplikasinya tertutup, dan dari notifikasi itu kamu bisa langsung menekan "Selesai" tanpa membuka aplikasi.** Itu sudah berhasil di HP pemiliknya. Layar-layar utamanya (daftar kebiasaan, catatan malam, statistik) dibuat di tahap berikutnya.
+
+**Jalannya bagaimana, dalam satu cerita?**
+1. Aplikasinya "tinggal" di internet, di layanan milik perusahaan bernama **Cloudflare**. Mirip menyewa satu ruangan kecil di gedung besar: ada pintu masuk, meja kerja, dan lemari arsip.
+2. Di pintu ada **penjaga** yang hanya mengizinkan pemilik masuk. Untuk masuk, pemilik mengetik alamat emailnya, lalu memasukkan kode yang dikirim ke email itu. Orang lain tidak bisa masuk.
+3. Aplikasinya dibuka lewat browser di HP, lalu bisa **dipasang di layar HP** seperti aplikasi biasa, lengkap dengan ikon. Tidak lewat Play Store.
+4. Saat pemilik menekan **"Aktifkan notifikasi"**, HP mendaftar ke **layanan pengantar notifikasi milik Google** (yang memang dipakai semua HP Android) dan menerima semacam "alamat kotak surat".
+5. Saat ada pengingat, aplikasi kita menulis pesannya, **menyegelnya** sehingga hanya HP pemilik yang bisa membukanya (Google pun tidak bisa membaca isinya), lalu **memberi cap resmi** supaya Google tahu pengirimnya sah. Pesan itu dititipkan ke Google, dan Google mengantarnya ke HP.
+6. Di HP ada **asisten kecil** milik aplikasi yang tetap siaga walaupun aplikasinya ditutup. Asisten ini membuka segel dan menampilkan notifikasi dengan tombol **Full** dan **Minimum**.
+7. Saat pemilik menekan **Full**, asisten itu langsung melapor ke aplikasi, dan aplikasi menyimpannya di **lemari arsip** (database). Lalu muncul notifikasi kecil "Tersimpan".
+
+**Kenapa repot memakai Cloudflare?**
+Karena untuk pemakaian satu orang, Cloudflare menyediakan semuanya (tempat aplikasi, penjaga pintu, lemari arsip, dan nanti jam alarm untuk pengingat terjadwal) **gratis**, dan tidak ada komputer server yang harus dirawat sendiri.
+
+**Ringkasnya dalam satu kalimat:**
+> ORDINEX adalah aplikasi kebiasaan pribadi yang tinggal di Cloudflare, dikunci untuk satu orang, bisa dipasang di HP tanpa Play Store, dan bisa mengirim pengingat yang tombolnya langsung tercatat, gratis dan tanpa server yang perlu dirawat.
+
+---
+
+## B. Kalau ditanya orang
+
+Jawaban singkat yang bisa langsung dipakai.
+
+**"Itu aplikasi apa?"**
+Aplikasi kebiasaan dan pengingat harian buatan sendiri, khusus untuk aku pakai sendiri. Isinya rutinitas harian, catatan singkat tiap malam, dan notifikasi pengingat.
+
+**"Bedanya sama aplikasi habit yang sudah ada?"**
+Tidak ada sistem rekor beruntun yang bikin stres kalau bolos sehari. Kalau lagi sakit atau sibuk, tinggal nyalakan mode libur, dan hari itu tidak dihitung. Semua pengaturannya (jam, rutinitas, jadwal) bisa diubah sendiri tanpa harus mengubah aplikasinya.
+
+**"Datanya disimpan di mana?"**
+Di database milik akunku sendiri di Cloudflare, perusahaan infrastruktur internet besar. Bukan di server pihak ketiga yang menjual data, dan bukan di aplikasi orang lain.
+
+**"Aman nggak?"**
+Pintu masuknya dijaga: hanya emailku yang bisa login, lewat kode yang dikirim ke email. Di dalam aplikasinya ada pemeriksaan kedua, jadi kalau penjaga pintu salah setel pun, datanya tetap tidak bisa diambil. Isi notifikasinya juga disegel, sehingga Google yang mengantarnya pun tidak bisa membaca.
+
+**"Bayar berapa?"**
+Gratis. Untuk pemakaian satu orang, semua layanan yang dipakai masih jauh di bawah batas paket gratis Cloudflare.
+
+**"Kenapa nggak ada di Play Store?"**
+Karena bentuknya aplikasi web yang bisa dipasang langsung dari browser (namanya PWA). Tidak perlu mendaftar ke Play Store, dan setiap pembaruan langsung aktif tanpa harus update dari toko aplikasi.
+
+**"Kok notifikasinya bisa muncul padahal aplikasinya ditutup?"**
+HP Android punya layanan pengantar notifikasi resmi dari Google. Aplikasiku menitipkan pesan tersegel ke layanan itu, dan layanan itu yang mengantarnya ke HP. Di HP ada bagian kecil dari aplikasi yang tetap siaga untuk menerima dan menampilkannya.
+
+**"Kalau internet mati?"**
+Aplikasinya tetap bisa dibuka karena tampilannya tersimpan di HP. Tapi menyimpan catatan baru dan menerima notifikasi butuh internet.
+
+**"Orang lain bisa pakai?"**
+Bisa, tapi tidak dengan masuk ke punyaku. Setiap orang memasang salinannya sendiri di akun Cloudflare masing-masing, jadi datanya juga terpisah.
+
+**"Kamu bikin sendiri?"**
+Rancangannya dariku: apa yang harus dilakukan aplikasi ini dan aturan-aturannya. Kodenya ditulis dengan bantuan AI. Aku yang memasangnya ke internet, mengujinya di HP, dan mempelajari cara kerjanya.
 
 ---
 
@@ -139,6 +216,8 @@ Server tradisional (misalnya Express di VPS) adalah program yang **menyala 24 ja
 
 ## 5. Apa yang kita lakukan di Cloudflare tadi, satu per satu
 
+> 🔧 **Referensi teknis.** Pembaca awam boleh melewati bagian ini; ringkasannya ada di [bagian A](#a-versi-2-menit-tanpa-istilah-teknis).
+
 | # | Yang kamu lakukan | Apa yang terjadi | Kenapa perlu | Diulang? |
 | --- | --- | --- | --- | --- |
 | 1 | `npx wrangler login` (sebelumnya) | Wrangler di laptopmu diberi izin mengatur akun Cloudflare-mu | Supaya perintah dari laptop bisa membuat database, deploy, dll. | Tidak |
@@ -164,6 +243,8 @@ Itu juga sebabnya sebelum `ACCESS_TEAM_DOMAIN` dan `ACCESS_AUD` diisi, API selal
 ---
 
 ## 6. Wrangler, deploy, dan secret
+
+> 🔧 **Referensi teknis.** Pembaca awam boleh melewati bagian ini; ringkasannya ada di [bagian A](#a-versi-2-menit-tanpa-istilah-teknis).
 
 ### Wrangler
 
@@ -272,6 +353,8 @@ Library populer `web-push` tidak bisa jalan di Cloudflare Workers, karena ia but
 
 ## 8. Semua teknologi yang dipakai dan masalah yang diatasinya
 
+> 🔧 **Referensi teknis.** Pembaca awam boleh melewati bagian ini; ringkasannya ada di [bagian A](#a-versi-2-menit-tanpa-istilah-teknis).
+
 ### Bagian yang jalan di HP / browser
 
 | Teknologi | Masalah yang diatasi | Di mana |
@@ -316,6 +399,8 @@ Nanti (sudah diputuskan di SPEC): **TanStack Query** (S3, supaya tap terasa inst
 
 ## 9. Semua script npm
 
+> 🔧 **Referensi teknis.** Pembaca awam boleh melewati bagian ini; ringkasannya ada di [bagian A](#a-versi-2-menit-tanpa-istilah-teknis).
+
 Script adalah "perintah pendek" yang didefinisikan di `package.json`. `npm run X` menjalankan perintah panjang di belakangnya.
 
 | Perintah | Sebenarnya menjalankan | Fungsinya | Kapan kamu memakainya |
@@ -337,6 +422,8 @@ Script adalah "perintah pendek" yang didefinisikan di `package.json`. `npm run X
 ---
 
 ## 10. Struktur folder dan kenapa filenya banyak
+
+> 🔧 **Referensi teknis.** Pembaca awam boleh melewati bagian ini; ringkasannya ada di [bagian A](#a-versi-2-menit-tanpa-istilah-teknis).
 
 ### Kenapa banyak file?
 
@@ -449,6 +536,8 @@ Ini memang bagian yang paling terlihat berlebihan. Tiga tempat jalan kode (brows
 
 ## 11. Menelusuri satu tap "Full" dari HP sampai database
 
+> 🔧 **Referensi teknis.** Pembaca awam boleh melewati bagian ini; ringkasannya ada di [bagian A](#a-versi-2-menit-tanpa-istilah-teknis).
+
 Ini cara terbaik untuk memahami kodenya: ikuti satu kejadian dari awal sampai akhir.
 
 1. **Kamu tap "Send test"** di `src/web/pages/Spike.tsx` → memanggil `sendTestPush()` di `src/web/lib/push.ts` → `fetch("/api/push/test", { method: "POST" })`.
@@ -471,6 +560,8 @@ Ini cara terbaik untuk memahami kodenya: ikuti satu kejadian dari awal sampai ak
 ---
 
 ## 12. Tes otomatis: apa dan kenapa
+
+> 🔧 **Referensi teknis.** Pembaca awam boleh melewati bagian ini; ringkasannya ada di [bagian A](#a-versi-2-menit-tanpa-istilah-teknis).
 
 **Tes otomatis** adalah kode yang memeriksa kode lain. Contohnya: "kalau tiket login kedaluwarsa, API harus menjawab 401." `npm test` menjalankan semuanya dalam beberapa detik.
 
@@ -496,6 +587,8 @@ Ini cara terbaik untuk memahami kodenya: ikuti satu kejadian dari awal sampai ak
 ---
 
 ## 13. Workflow sehari-hari mulai sekarang
+
+> 👤 **Untuk owner.** Berisi langkah dan catatan kerja; pembaca lain boleh melewatinya.
 
 Pemasangan awal sudah selesai. Mulai sekarang, setiap sesi kerja polanya begini:
 
@@ -534,6 +627,8 @@ Jawaban keduanya akan menunjukkan apakah masalahnya di tombol, di API, atau di t
 ---
 
 ## 15. Pelajaran dari error hari ini
+
+> 👤 **Untuk owner.** Berisi langkah dan catatan kerja; pembaca lain boleh melewatinya.
 
 | Error | Penyebab | Pelajaran | Pencegahan yang sudah ditambahkan |
 | --- | --- | --- | --- |
