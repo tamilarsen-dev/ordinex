@@ -282,6 +282,22 @@ No new migrations in S3.
 4. **Settings** → **Turn on notifications** if needed → **Send test** with a routine → tap **Full**.
 5. After your check-in time: **Today** → **Evening check-in** → finish all steps. That is the S3 "done" check.
 
+## S3b · Database UI
+
+Owner feedback after the S3 deploy: it works, but it felt like a to-do list. Every screen is redone as a database look (D23), and there is a new **Log** page (D22).
+
+**Done when:** the owner opens it on the phone and the Today, Log and Routines tables feel right.
+
+### Deploy steps (owner)
+
+No new migrations.
+
+1. `npm run deploy`.
+2. On the phone: **Today**. Tick a routine's box for done; tap the Status cell for minimum, missed or off.
+3. **Log**: every day is a row. Tap a past cell to fix it. Switch to **Heatmap** and **90 days**.
+4. **Routines**: open a row to edit it as a page.
+5. On a laptop: the pages appear in a sidebar on the left.
+
 ## S4 · Scheduler + stats
 
 Cron dispatcher (bundling, quiet hours, caps, nudge), heatmap, consistency, CSV export, Notion import script.

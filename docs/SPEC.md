@@ -199,9 +199,9 @@ notification_log    idempotency + audit
 | Screen | Purpose | Key elements |
 | --- | --- | --- |
 | **Onboarding** | First run only | Name → timezone → identity sentence → add 1–5 routines (template chips) → enable notifications → install PWA hint |
-| **Today** | Default screen | Greeting + identity line · plan week banner · tomorrow's target from last night · routine chips (tap = full, long-press = minimum/missed/off) · "Evening check-in" button after `checkin_time` |
+| **Today** | Default screen | Date title + identity line · properties: plan week, target from last night, done count, check-in · routines table (checkbox = full, Status cell = minimum/missed/off) · "Evening check-in" after `checkin_time` (D23) |
 | **Evening check-in** | Core loop, ≤ 1 min | Step 1: which sessions done (chips) · Step 2: Normal / Minimum / Off (minimum text shown) · Step 3: tomorrow target (topic chips from plan week + free text, skippable) · Done screen with summary and reward motion |
-| **Stats** | Law 4 | Heatmap per routine (90 days), 7/28-day consistency, review completion |
+| **Log** | Law 4 | Table: one row per day, one column per routine, mode, target, note; footer 7/28-day consistency; past cells editable. Heatmap view (28/90 days). Review completion (D23) |
 | **Routines** | Configure | List with drag to reorder, edit form (all fields), archive |
 | **Plan** | Configure | Plan start date, weeks with title and topics |
 | **Settings** | Configure | Profile, times, quiet hours, caps, bundling, theme, devices (push subscriptions), Off mode, export CSV |
@@ -220,10 +220,10 @@ Evening, {name} — check-in for {weekday}, Week {n} ({week_title}).
 
 ### 5.2 Visual direction
 
-- Clean, airy neutral base (white / near-white, dark text); light and dark themes from day one.
-- Colour comes from data: each routine has its own accent used in chips, heatmap, charts.
-- One action colour for buttons and links (not purple, to stay distinct from Detent).
-- One sans-serif family with tabular numerals (candidate: Plus Jakarta Sans).
+- A database look (D23): white pages, sidebar on desktop, bottom bar on phones, large page titles, grey property rows, hairline tables; light and dark themes.
+- Colour comes from data: routine colours (dots, heatmap) and soft status tags. The chrome stays neutral.
+- One action colour for buttons and links (blue).
+- System UI font with tabular numerals in tables.
 - Motion only at reward moments.
 
 ---
@@ -277,7 +277,7 @@ Android Chrome supports notification actions; other platforms fall back to openi
 | GET | `/today` | everything the Today screen needs in one call |
 | PUT | `/checkins` | upsert `{date?, routine_id, value, source}`; `date` defaults to today, future dates rejected (D9) |
 | PUT | `/reviews/:date` | upsert evening check-in; also writes `review` check-ins for finished sessions (D11) |
-| GET | `/stats?days=90` | heatmap + consistency |
+| GET | `/stats?days=90` | heatmap + consistency + one row per day for the Log (D22) |
 | POST/DELETE | `/off` | start / end Off mode |
 | POST/DELETE | `/push/subscriptions` | register / remove device |
 | POST | `/push/test` | send a test notification; optional `{ routine_id }` sends a routine push with Full/Minimum (D12) |

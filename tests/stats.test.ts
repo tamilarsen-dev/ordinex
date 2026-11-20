@@ -104,3 +104,21 @@ describe("GET /stats", () => {
     expect(s.routines[0]?.cells.map((c) => c.scheduled)).toEqual([true, false, false]);
   });
 });
+
+describe("GET /stats days (D22)", () => {
+  beforeEach(async () => {
+    await resetDb();
+    await onboard();
+  });
+
+  it("returns one row per day with the saved review and the off flag", async () => {
+    await call("PUT", "/reviews/2026-11-19", { mode: "minimum", sessions_done: [], tomorrow_target: "graphs", note: "tired" });
+    await call("POST", "/off", {});
+    type Day = { date: string; off: boolean; review: { mode: string; tomorrow_target: string | null; note: string | null } | null };
+    const s = await json<{ days: Day[] }>(call("GET", "/stats?days=3"));
+    expect(s.days.map((d) => d.date)).toEqual(["2026-11-18", "2026-11-19", "2026-11-20"]);
+    expect(s.days[0]).toMatchObject({ off: false, review: null });
+    expect(s.days[1]).toMatchObject({ off: false, review: { mode: "minimum", tomorrow_target: "graphs", note: "tired" } });
+    expect(s.days[2]).toMatchObject({ off: true, review: null });
+  });
+});

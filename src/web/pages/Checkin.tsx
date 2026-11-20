@@ -72,6 +72,11 @@ function Flow({ t }: { t: TodayData }) {
       title={<span className="text-sm font-medium text-muted">Step {stepNo} of {stepCount}</span>}
     >
       <p className="text-lg leading-snug font-bold tracking-tight">{checkinHeading(t.name, t.weekday, week)}</p>
+      <div className="flex gap-1" aria-hidden>
+        {Array.from({ length: stepCount }, (_, i) => (
+          <span key={i} className={`h-1 flex-1 rounded-full ${i < stepNo ? "bg-ink" : "bg-line"}`} />
+        ))}
+      </div>
 
       {current === "sessions" && (
         <section className="flex flex-col gap-4">
@@ -109,11 +114,11 @@ function Flow({ t }: { t: TodayData }) {
                 type="button"
                 aria-pressed={mode === value}
                 onClick={() => setMode(value)}
-                className={`flex min-h-16 flex-col justify-center rounded-2xl border-2 px-4 text-left transition ${
-                  mode === value ? "border-act bg-act/10" : "border-line bg-surface"
+                className={`flex min-h-14 flex-col justify-center rounded-md border px-3.5 text-left transition-colors ${
+                  mode === value ? "border-act bg-tag-blue/50" : "border-line hover:bg-hover"
                 }`}
               >
-                <span className="text-base font-semibold">{label}</span>
+                <span className="text-sm font-semibold">{label}</span>
                 <span className="text-sm text-muted">{hint}</span>
               </button>
             ))}
@@ -148,6 +153,7 @@ function Flow({ t }: { t: TodayData }) {
             </div>
           )}
           <TextInput
+            boxed
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             placeholder="e.g. finish closures & scope"
@@ -172,7 +178,7 @@ function Flow({ t }: { t: TodayData }) {
   );
 }
 
-/** The one reward moment (SPEC §5.2): a sun ring closes, then the summary appears. */
+/** The one reward moment (SPEC §5.2): a ring closes, then the summary appears. */
 function Done({
   weekday,
   done,
@@ -198,7 +204,7 @@ function Done({
             cy="60"
             r="50"
             fill="none"
-            stroke="var(--sun)"
+            stroke="var(--tag-green-ink)"
             strokeWidth="10"
             strokeLinecap="round"
             transform="rotate(-90 60 60)"
@@ -232,7 +238,7 @@ function Done({
           )}
           {target && <p className="text-base">Tomorrow: {target}</p>}
         </motion.div>
-        <Link to="/" className="mt-4 flex min-h-12 items-center rounded-2xl bg-act px-6 text-sm font-semibold text-act-ink">
+        <Link to="/" className="mt-4 flex min-h-10 items-center rounded-md bg-act px-4 text-sm font-medium text-act-ink">
           Back to Today
         </Link>
       </div>

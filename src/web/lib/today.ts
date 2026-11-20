@@ -34,3 +34,16 @@ export function formatDay(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
   return `${weekdayName((d.getUTCDay() + 6) % 7)}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
+
+const SHORT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** "2026-11-20" → "Fri 20 Nov". */
+export function formatShortDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  return `${SHORT_DAYS[(d.getUTCDay() + 6) % 7]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]!.slice(0, 3)}`;
+}
+
+/** Monday = 0 for a local date string. */
+export function weekdayOf(date: string): number {
+  return (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+}
